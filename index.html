@@ -267,6 +267,7 @@ let settings={...DEFAULTS};
   }
   settings={...DEFAULTS,...(saved||{})};
   ['business','phone','mechanic'].forEach(k=>{if(!String(settings[k]||'').trim())settings[k]=DEFAULTS[k];});
+  if(settings.syncUrl)settings.syncUrl=cleanSyncUrl(settings.syncUrl);
   if(!String(settings.mpesaNo||'').trim()){settings.mpesaType='pochi';settings.mpesaNo=settings.phone||DEFAULTS.mpesaNo;}
 })();
 function saveSettings(){try{localStorage.setItem('cs-settings',JSON.stringify(settings));return true;}catch(e){toast('Could not save settings. The logo may be too large.');return false;}}
@@ -796,7 +797,7 @@ app.addEventListener('input',e=>{
   const t=e.target;
   if(t.id==='search'){filterJobs(t.value);return;}
   if(t.id==='vsearch'){filterVehs(t.value);return;}
-  if(t.dataset.set){const k=t.dataset.set;settings[k]=t.value.trim?(k==='syncUrl'||k==='syncKey'?t.value.trim():t.value):t.value;saveSettings();if(k==='business')updateBrand();if(k==='syncUrl'||k==='syncKey'){const b=$('#shopLinkBox');if(b)b.innerHTML=shopLinkBoxHTML();setSyncText();}return;}
+  if(t.dataset.set){const k=t.dataset.set;settings[k]=k==='syncUrl'?cleanSyncUrl(t.value):k==='syncKey'?t.value.trim():t.value;saveSettings();if(k==='business')updateBrand();if(k==='syncUrl'||k==='syncKey'){const b=$('#shopLinkBox');if(b)b.innerHTML=shopLinkBoxHTML();setSyncText();}return;}
   if(!cur)return;
   if(t.dataset.path){
     const p=t.dataset.path;let v=t.value;if(t.classList.contains('upper'))v=v.toUpperCase();
@@ -1000,7 +1001,10 @@ app.addEventListener('change',e=>{if(e.target.id==='monthPick'&&e.target.value)l
 let syncState={};try{syncState=JSON.parse(localStorage.getItem('cs-sync')||'{}');}catch(e){}
 function saveSyncState(){try{localStorage.setItem('cs-sync',JSON.stringify(syncState));}catch(e){}}
 let syncTimer=null,syncing=false,syncAgain=false;
-function syncOn(){return /^https:\/\/script\.google(usercontent)?\.com\//.test(String(settings.syncUrl||'').trim());}
+function cleanSyncUrl(v){let x=String(v||'').trim();for(let i=0;i<3;i++){try{const d=decodeURIComponent(x);if(d===x)break;x=d;}catch(e){break;}}
+  const m=x.match(/https:\/\/script\.google(?:usercontent)?\.com\/macros\/(?:u\/\d+\/)?s\/[\w-]+\/exec/);if(m)return m[0].replace(/\/u\/\d+\//,'/');
+  const id=x.match(/AKfy[\w-]{20,}/);if(id)return `https://script.google.com/macros/s/${id[0]}/exec`;return x;}
+function syncOn(){return /^https:\/\/script\.google(usercontent)?\.com\/macros\/s\/[\w-]+\/exec$/.test(cleanSyncUrl(settings.syncUrl));}
 function scheduleSync(){if(!syncOn())return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncNow(false),4000);}
 function syncStatusText(){if(!String(settings.syncUrl||'').trim())return 'Not connected. Jobs stay on this phone only.';if(!syncOn())return 'That link does not look like an Apps Script web app link.';
   return syncState.error?`Last sync failed: ${syncState.error}`:syncState.last?`Last synced ${new Date(syncState.last).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}.`:'Connected, not synced yet.';}
@@ -1014,7 +1018,7 @@ async function syncNow(manual){
     await saveNow();await uploadPhotos(false);
     const started=Date.now(),since=syncState.pushedAt||0,items=[];
     for(const n of STORES)(await DB.allRaw(n)).forEach(o=>{if((o.updatedAt||0)>since)items.push({store:n,id:o.id,updatedAt:o.updatedAt||0,data:slim(n,o)});});
-    const res=await fetch(String(settings.syncUrl).trim(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:settings.syncKey||'',device:settings.mechanic||'',since:syncState.rev||0,items,shop:shopInfo()})});
+    const res=await fetch(cleanSyncUrl(settings.syncUrl),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:settings.syncKey||'',device:settings.mechanic||'',since:syncState.rev||0,items,shop:shopInfo()})});
     const out=await res.json();if(!out||!out.ok)throw new Error(out&&out.error||'no answer');
     let got=0,curChanged=false;
     for(const it of out.items||[]){
@@ -1116,7 +1120,7 @@ function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).set
 
 /* ---------- Online shop (admin side) ---------- */
 const SHOP_BASE='https://keneddiekihara.github.io/ceo-auto-shop/';
-function scriptId(){const m=String(settings.syncUrl||'').match(/\/macros\/s\/([^/]+)\/exec/);return m?m[1]:'';}
+function scriptId(){const m=cleanSyncUrl(settings.syncUrl).match(/\/macros\/s\/([^/]+)\/exec/);return m?m[1]:'';}
 function shopLink(){const id=scriptId();return id?`${SHOP_BASE}?s=${id}`:'';}
 function shopLinkBoxHTML(){const l=shopLink();return l?`<p class="lbl">Your shop link</p><p style="overflow-wrap:anywhere;margin:0 0 8px"><a href="${esc(l)}" target="_blank" rel="noopener">${esc(l)}</a></p><div class="btns"><button type="button" class="btn-sm" data-copy-shop>Copy shop link</button><a class="btn btn-wa" href="https://wa.me/?text=${encodeURIComponent('Shop at '+(settings.shopName||'CEO AUTO SHOP')+': '+l)}" target="_blank" rel="noopener">Share on WhatsApp</a></div>`:'<p class="hint" style="margin:0">Your shop link appears here after you connect phone sharing below.</p>';}
 function shopInfo(){return {business:settings.shopName||'CEO AUTO SHOP',phone:settings.phone||'',whatsapp:settings.shopWa||settings.phone||'',location:settings.location||'',tagline:settings.shopTagline||'',mpesaType:settings.mpesaType||'till',mpesaNo:settings.mpesaNo||'',mpesaAcc:settings.mpesaAcc||'',currency:settings.currency||'KSh'};}
@@ -1125,7 +1129,7 @@ async function uploadPhotos(loud){
   if(!syncOn()||uploading)return;uploading=true;
   try{for(const x of await DB.all('stock')){
     if(!x.photoData||x.photo)continue;
-    try{const res=await fetch(String(settings.syncUrl).trim(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:settings.syncKey||'',action:'photo',name:(x.name||'product')+'.jpg',data:x.photoData.split(',')[1]})});
+    try{const res=await fetch(cleanSyncUrl(settings.syncUrl),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:settings.syncKey||'',action:'photo',name:(x.name||'product')+'.jpg',data:x.photoData.split(',')[1]})});
       const out=await res.json();if(out&&out.ok&&out.id){const f=await DB.getRaw(x.id,'stock');if(f){f.photo=out.id;f.updatedAt=Date.now();await DB.put(f,'stock');}}else if(loud)toast('Photo saved on this phone. It goes online at the next sync.');}
     catch(e){if(loud)toast('Photo saved on this phone. It goes online when you have internet.');}
   }}finally{uploading=false;}
