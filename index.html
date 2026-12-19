@@ -254,7 +254,7 @@ function compress(file,max=1280,q=0.72,type='image/jpeg'){return new Promise((re
 
 /* ---------- Settings ---------- */
 const DEFAULTS={business:'CEO AUTO',phone:'0705 055 474',email:'',location:'',mechanic:'Kennedy',currency:'KSh',prefix:'CEO',logo:'',sign:'',
-  mpesaType:'till',mpesaNo:'',mpesaAcc:'',vat:false,kraPin:'',labourRate:'',intKm:5000,intMonths:3,
+  mpesaType:'pochi',mpesaNo:'0705 055 474',mpesaAcc:'',vat:false,kraPin:'',labourRate:'',intKm:5000,intMonths:3,
   terms:'Thank you for your business. Please check the car before you drive off and tell us about any concern straight away.',
   targetMargin:30,shopName:'CEO AUTO SHOP',shopWa:'',shopTagline:'Car accessories, parts and service in Nairobi',hashtags:'#CEOAUTO #CarAccessories #Nairobi #Kenya #CarParts',remindTpl:'Hello {name}, this is {business}. Your {car} {reg} is due for {work} {when}. Reply here to book a time that suits you. {phone}',seq:0};
 let settings={...DEFAULTS};
@@ -267,6 +267,7 @@ let settings={...DEFAULTS};
   }
   settings={...DEFAULTS,...(saved||{})};
   ['business','phone','mechanic'].forEach(k=>{if(!String(settings[k]||'').trim())settings[k]=DEFAULTS[k];});
+  if(!String(settings.mpesaNo||'').trim()){settings.mpesaType='pochi';settings.mpesaNo=settings.phone||DEFAULTS.mpesaNo;}
 })();
 function saveSettings(){try{localStorage.setItem('cs-settings',JSON.stringify(settings));return true;}catch(e){toast('Could not save settings. The logo may be too large.');return false;}}
 function updateBrand(){$('#brandName').innerHTML=`${esc(settings.business.trim()||'CEO AUTO')} <small>Service</small>`;document.title=(settings.business.trim()||'CEO AUTO')+' Service';}
@@ -555,6 +556,7 @@ function viewWork(){
 }
 function mpesaText(){
   const no=String(settings.mpesaNo||'').trim();if(!no)return '';
+  if(settings.mpesaType==='pochi')return `M-Pesa Pochi la Biashara ${no} (Lipa na M-PESA → Pochi la Biashara)`;
   return settings.mpesaType==='paybill'?`M-Pesa Paybill ${no}${settings.mpesaAcc?`, account ${settings.mpesaAcc}`:`, account ${cur.vehicle.reg?cur.vehicle.reg.toUpperCase():cur.ref}`}`:`M-Pesa Till (Buy Goods) ${no}`;
 }
 function docHTML(){
@@ -673,8 +675,8 @@ function renderSettings(){
     <p class="lbl" style="margin-top:12px">Logo (shows on invoices)</p><div id="logoBlock">${logoBlock()}</div>
     <p class="lbl" style="margin-top:12px">Your signature (shows on invoices)</p>${sigPadSettings()}</section>
   <section class="panel"><h2>Money</h2><div class="grid">
-    <div class="f"><label for="s_mpesaType">M-Pesa</label><select id="s_mpesaType" data-set="mpesaType">${opts([['till','Till (Buy Goods)'],['paybill','Paybill']],settings.mpesaType)}</select></div>
-    ${sField('Till or Paybill number','mpesaNo',{type:'tel'})}${sField('Paybill account (blank = car plate)','mpesaAcc')}${sField('Currency','currency')}</div>
+    <div class="f"><label for="s_mpesaType">M-Pesa</label><select id="s_mpesaType" data-set="mpesaType">${opts([['pochi','Pochi la Biashara (phone number)'],['till','Till (Buy Goods)'],['paybill','Paybill']],settings.mpesaType)}</select></div>
+    ${sField('Pochi phone, Till or Paybill number','mpesaNo',{type:'tel'})}${sField('Paybill account (blank = car plate)','mpesaAcc')}${sField('Currency','currency')}</div>
     <label class="check" style="margin-top:10px"><input type="checkbox" data-set-vat${settings.vat?' checked':''}> I am VAT registered (adds 16% VAT on new jobs)</label>
     ${sField('Your KRA PIN (shows on invoices)','kraPin',{cls:'upper'})}</section>
   <section class="panel"><h2>Reminders</h2><div class="grid">${sField('Default service interval (km)','intKm',{type:'number'})}${sField('Default service interval (months)','intMonths',{type:'number'})}</div>
