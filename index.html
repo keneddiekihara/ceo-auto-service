@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CEO AUTO Service</title>
+<meta name="description" content="Car service job cards, quotes, invoices, service history and reminders.">
+<meta name="theme-color" content="#1D2731">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1D2731;--ink-2:#3A4752;--muted:#5B6873;--line:#D3D9DE;--line-2:#E4E8EB;
+  --paper:#ECEFF1;--card:#FFFFFF;--hi:#F2B705;--plate:#F5C400;
+  --ok:#1E7F4F;--ok-bg:#E2F1E8;--att:#8A5A00;--att-bg:#FFF3CC;--fail:#B8342A;--fail-bg:#FBE4E1;--na:#66727C;--na-bg:#EDF0F2;--blue:#1F5C8F;--blue-bg:#E3EEF7;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.5 'Barlow',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+h1,h2,h3,h4{font-family:'Barlow Condensed','Barlow',system-ui,sans-serif;font-weight:700;line-height:1.15;margin:0 0 .5rem}
+h1{font-size:2rem}h2{font-size:1.4rem}h3{font-size:1.15rem;margin-top:1.1rem}
+p{margin:0 0 .5rem}
+a{color:var(--blue)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 5px var(--hi)}
+.top{position:sticky;top:0;z-index:30;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top))}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:700 1.2rem/1 'Barlow Condensed',sans-serif;min-width:0}
+.brand span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mark{width:30px;height:30px;flex:none}
+.top nav{display:flex;gap:2px;flex:none}
+.top nav a{color:#C5CED6;text-decoration:none;font-weight:600;padding:8px 10px;border-radius:6px}
+.top nav a[aria-current="page"]{color:#fff;background:rgba(255,255,255,.14)}
+@media (max-width:460px){.top{padding-left:12px;padding-right:12px}.top nav a{padding:8px 6px;font-size:.92rem}.brand{font-size:1.05rem;gap:8px}.brand span small{display:none}}
+main{max-width:800px;margin:0 auto;padding:16px 16px 80px;outline:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border:0;border-radius:8px;background:var(--ink);color:#fff;font-weight:600;text-decoration:none;cursor:pointer}
+.btn:hover{background:#2C3B47}.btn:disabled{opacity:.6;cursor:wait}
+.btn-wa{background:#167D4A}.btn-wa:hover{background:#12693E}
+.btn-sm{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border:1.5px solid var(--line);border-radius:8px;background:#fff;font-weight:600;cursor:pointer;text-decoration:none;color:var(--ink)}
+.btn-sm:hover{border-color:var(--ink-2)}
+.btn-del{color:var(--fail)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+.panel>h2:first-child,.panel>h3:first-child{margin-top:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 14px}
+@media (max-width:560px){.grid{grid-template-columns:1fr}.grid3{grid-template-columns:1fr 1fr}}
+.f label,.lbl{display:block;font-weight:600;font-size:.9rem;margin-bottom:4px;color:var(--ink-2)}
+input[type=text],input[type=tel],input[type=email],input[type=number],input[type=date],input[type=search],select,textarea{width:100%;min-height:46px;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:#fff}
+textarea{min-height:0;resize:vertical;line-height:1.45}
+input:focus,select:focus,textarea:focus{border-color:var(--ink)}
+.upper{text-transform:uppercase}
+.hint{color:var(--muted);font-size:.9rem;margin-top:6px}
+.check{display:flex;align-items:center;gap:8px;font-weight:600;font-size:.95rem;min-height:40px;cursor:pointer}
+.check input{width:20px;height:20px}
+.next{display:flex;justify-content:flex-end;margin-top:18px}
+.plate{display:inline-block;background:var(--plate);color:#111;border:2px solid #111;border-radius:4px;padding:1px 9px;font:700 1.1rem/1.3 'Barlow Condensed',sans-serif;letter-spacing:.06em;white-space:nowrap}
+.plate.none{background:#fff;color:var(--muted);border-style:dashed;letter-spacing:0;font-weight:600}
+.pill{display:inline-block;font-size:.78rem;font-weight:700;padding:1px 8px;border-radius:999px;white-space:nowrap}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}.pill.att{background:var(--att-bg);color:var(--att)}.pill.fail{background:var(--fail-bg);color:var(--fail)}.pill.na{background:var(--na-bg);color:var(--na)}.pill.blue{background:var(--blue-bg);color:var(--blue)}
+.home-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.home-head h1{margin:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font:700 1.3rem/1.1 'Barlow Condensed',sans-serif}
+.stat span{font-size:.82rem;color:var(--muted);font-weight:600}
+@media (max-width:460px){.stat b{font-size:1.1rem}}
+.list{display:grid;gap:10px;margin-bottom:18px}
+.card{display:flex;align-items:stretch;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.card-link{flex:1;display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px;padding:12px 14px;text-decoration:none;color:var(--ink);min-width:0;align-items:center}
+.card-link .plate{grid-row:span 2}
+.c-name{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c-meta{color:var(--muted);font-size:.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c-right{grid-row:span 2;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.c-amt{font-weight:700;white-space:nowrap}
+.card-del{flex:none;border:0;border-left:1px solid var(--line);background:#fff;color:var(--fail);font-weight:600;padding:0 12px;cursor:pointer}
+@media (max-width:460px){.card-link{grid-template-columns:auto 1fr;gap:6px 10px}.card-link .plate{grid-row:auto;justify-self:start}.c-meta{grid-column:1/-1}.c-right{grid-column:1/-1;grid-row:auto;flex-direction:row;justify-content:space-between;align-items:center;width:100%}}
+.due{border-left:5px solid var(--hi)}.due.over{border-left-color:var(--fail)}
+.due-body{flex:1;padding:12px 14px;display:grid;gap:6px;min-width:0}
+.due-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.empty-state{background:#fff;border:1.5px dashed var(--line);border-radius:10px;padding:22px;text-align:center}
+.job-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.job-head .car{font:700 1.35rem/1.1 'Barlow Condensed',sans-serif}
+.job-head .ref{color:var(--muted);font-size:.85rem;margin:0}
+.save{margin-left:auto;font-size:.85rem;color:var(--muted)}
+.steps{position:sticky;top:var(--hdr,56px);z-index:20;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--paper);padding:6px 0 10px;margin-bottom:6px}
+.steps a{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border-radius:8px;text-decoration:none;color:var(--ink-2);font-weight:600;background:#fff;border:1px solid var(--line);font-size:.95rem}
+.steps a b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--line-2);font-size:.8rem}
+.steps a[aria-current="step"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.steps a[aria-current="step"] b{background:var(--hi);color:var(--ink)}
+.pkgs{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1.5px solid var(--line);border-radius:999px;background:#fff;font-weight:600;font-size:.88rem;cursor:pointer;color:var(--ink)}
+.chip:hover{border-color:var(--ink-2)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.lines{display:grid;gap:8px;margin-top:12px}
+.line{display:grid;grid-template-columns:96px 1fr 64px 110px 92px 40px;gap:6px;align-items:center;background:#fff;border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:8px;padding:8px}
+.line.k-labour{border-left-color:var(--hi)}.line.k-other{border-left-color:var(--na)}
+.line select,.line input{min-height:40px;padding:6px 8px}
+.line .amt{text-align:right;font-weight:700;white-space:nowrap}
+.line .x{width:40px;height:40px;border:1.5px solid var(--line);border-radius:8px;background:#fff;color:var(--fail);font-weight:700;cursor:pointer}
+.line-hd{display:grid;grid-template-columns:96px 1fr 64px 110px 92px 40px;gap:6px;font-size:.78rem;color:var(--muted);font-weight:600;padding:0 9px 0 13px}
+.line-hd span:nth-child(5){text-align:right}
+@media (max-width:640px){
+  .line-hd{display:none}
+  .line{grid-template-columns:1fr 1fr 40px;grid-template-areas:"k k x" "d d d" "q p p" "a a a"}
+  .line .k{grid-area:k}.line .d{grid-area:d}.line .q{grid-area:q}.line .p{grid-area:p}.line .amt{grid-area:a}.line .x{grid-area:x}
+  .line .q::placeholder,.line .p::placeholder{color:var(--muted)}
+}
+.totals{margin:14px 0 0 auto;max-width:340px;display:grid;gap:4px}
+.totals div{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.totals .grand{border-top:2px solid var(--ink);padding-top:6px;font-weight:700;font-size:1.15rem}
+.totals input{width:130px;min-height:38px;padding:4px 8px;text-align:right}
+.sugg{margin:8px 0 0;font-size:.88rem;color:var(--ink-2);background:var(--na-bg);border-radius:6px;padding:8px 10px}
+.photos{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.photos.busy{opacity:.55;pointer-events:none}
+.ph{position:relative;margin:0;width:84px;height:84px}
+.ph img{width:100%;height:100%;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+.ph-del{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:var(--ink);color:#fff;font-weight:700;cursor:pointer;line-height:1}
+.ph-add{position:relative;display:grid;place-items:center;width:84px;height:84px;border:1.5px dashed var(--ink-2);border-radius:6px;font-weight:600;font-size:.85rem;text-align:center;cursor:pointer;background:#fff}
+.ph-add input{position:absolute;width:1px;height:1px;opacity:0}
+.sigpad{border:1.5px solid var(--line);border-radius:8px;background:#fff}
+.sigpad canvas{display:block;width:100%;height:140px;touch-action:none;cursor:crosshair;border-bottom:1px dashed var(--line)}
+.sig-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 8px}
+.logo-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.logo-prev{max-height:60px;max-width:180px;object-fit:contain;border:1px solid var(--line);border-radius:6px;padding:4px;background:#fff}
+.file-btn{position:relative;cursor:pointer}.file-btn input{position:absolute;width:1px;height:1px;opacity:0}
+.banner{background:var(--att-bg);border:1px solid #E5C25A;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:.92rem}
+.hist{display:grid;gap:8px}
+.hrow{display:block;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;text-decoration:none;color:var(--ink)}
+.hrow-top{display:flex;justify-content:space-between;gap:10px;font-weight:700}
+.hrow p{margin:2px 0 0;color:var(--ink-2);font-size:.9rem}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.doc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:24px;font-size:15px}
+.d-head{display:flex;justify-content:space-between;gap:16px;border-bottom:3px solid var(--ink);padding-bottom:12px;margin-bottom:16px}
+.d-head p{margin:0;font-size:.9rem;color:var(--ink-2)}
+.d-logo{display:block;max-height:56px;max-width:180px;object-fit:contain;margin-bottom:6px}
+.d-biz{font:700 1.5rem/1.1 'Barlow Condensed',sans-serif;margin:0 0 4px}
+.d-meta{text-align:right}
+.d-title{font:700 1.7rem/1 'Barlow Condensed',sans-serif;letter-spacing:.04em;margin:0 0 6px}
+.d-parties{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:14px}
+.d-parties h4{font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 4px}
+.d-parties p{margin:0;font-size:.92rem}
+.d-table{width:100%;border-collapse:collapse;font-size:.92rem;margin-top:6px}
+.d-table th{text-align:left;color:var(--muted);font-weight:600;border-bottom:1.5px solid var(--ink);padding:6px 8px 6px 0}
+.d-table td{border-bottom:1px solid var(--line-2);padding:7px 8px 7px 0;vertical-align:top}
+.d-table .num{text-align:right;white-space:nowrap;padding-right:0;padding-left:10px}
+.d-table .grp td{font-weight:700;color:var(--ink-2);background:#F5F7F8;padding-left:6px}
+.d-tot{margin:10px 0 0 auto;width:min(100%,300px);font-size:.95rem}
+.d-tot div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+.d-tot .grand{border-top:2px solid var(--ink);margin-top:4px;padding-top:6px;font-weight:700;font-size:1.1rem}
+.d-tot .due-amt{font-weight:700;color:var(--fail)}
+.d-box{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:14px;font-size:.92rem;break-inside:avoid}
+.d-box h4{margin:0 0 4px}
+.d-paid{display:inline-block;border:3px solid var(--ok);color:var(--ok);border-radius:6px;padding:4px 12px;font:700 1.4rem/1 'Barlow Condensed',sans-serif;transform:rotate(-3deg);margin-top:10px}
+.d-pre{white-space:pre-wrap;margin:0}
+.d-sign{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:26px;color:var(--ink-2);font-size:.9rem}
+.d-sign>div{display:flex;flex-direction:column;justify-content:flex-end;min-height:60px}
+.d-sign img{height:52px;width:auto;max-width:100%;object-fit:contain;align-self:flex-start}
+.d-sign span{display:block;border-top:1px solid var(--ink-2);padding-top:4px}
+.d-foot{margin-top:20px;padding-top:10px;border-top:1px solid var(--line);font-size:.82rem;color:var(--muted)}
+.doc.as-pdf{border:0;border-radius:0;padding:0;font-size:13px}
+.as-pdf .d-table{font-size:.92rem}.as-pdf .d-table .unit{display:table-cell}.as-pdf .d-head{flex-direction:row}.as-pdf .d-meta{text-align:right}.as-pdf .d-parties,.as-pdf .d-sign{grid-template-columns:1fr 1fr}
+.d-table .unit{}
+@media (max-width:600px){.doc{padding:16px}.d-table{font-size:.84rem}.d-table .unit{display:none}.d-head{flex-direction:column}.d-meta{text-align:left}.d-parties{grid-template-columns:1fr}.d-sign{grid-template-columns:1fr}}
+#toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;max-width:calc(100% - 32px)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{
+  @page{size:A4;margin:12mm}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{background:#fff}
+  .top,.steps,.job-head,.actions,#toast,.no-print{display:none!important}
+  main{padding:0;max-width:none}
+  .doc{border:0;padding:0;font-size:11pt}
+  .d-table tr,.d-box,.d-sign{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#F2B705"/><path d="M20.5 6.5a5.5 5.5 0 0 0-5.2 7.3L7.6 21.5a2.1 2.1 0 0 0 3 3l7.7-7.7a5.5 5.5 0 0 0 7.2-6.6l-3.3 3.3-2.8-.8-.8-2.8 3.3-3.3a5.5 5.5 0 0 0-1.4-.1z" fill="#1D2731"/></svg>
+    <span id="brandName">CEO AUTO <small>Service</small></span>
+  </a>
+  <nav aria-label="Main">
+    <a href="#/" data-nav="home">Jobs</a>
+    <a href="#/customers" data-nav="customers">Customers</a>
+    <a href="#/settings" data-nav="settings">Settings</a>
+  </nav>
+</header>
+<main id="app" tabindex="-1"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="restoreFile" accept="application/json,.json" hidden>
+<datalist id="makes"></datalist>
+<datalist id="descs"></datalist>
+<script>
+'use strict';
+/* ---------- Helpers ---------- */
+const $=(s,r=document)=>r.querySelector(s);
+const app=$('#app');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const isoDate=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const ymd=d=>`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`;
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function fmtDate(iso){if(!iso)return'';const d=new Date(iso+'T00:00:00');return isNaN(d)?iso:d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}
+function num(n){const x=parseFloat(String(n==null?'':n).replace(/,/g,''));return isFinite(x)?x:0;}
+function money(n){return `${settings.currency||'KSh'} ${Math.round(num(n)).toLocaleString('en-KE')}`;}
+function kmTxt(n){return num(n)?Math.round(num(n)).toLocaleString('en-KE')+' km':'';}
+function normReg(r){return String(r||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
+function addMonths(iso,m){const d=iso?new Date(iso+'T00:00:00'):new Date();if(isNaN(d))return'';const day=d.getDate();d.setMonth(d.getMonth()+m);if(d.getDate()<day)d.setDate(0);return isoDate(d);}
+function daysUntil(iso){const d=new Date(iso+'T00:00:00');const t=new Date();t.setHours(0,0,0,0);return Math.round((d-t)/864e5);}
+function opts(list,val){return list.map(([v,l])=>`<option value="${esc(v)}"${v===val?' selected':''}>${esc(l)}</option>`).join('');}
+function getPath(o,p){return p.split('.').reduce((t,k)=>t==null?t:t[k],o);}
+function setPath(o,p,v){const k=p.split('.');let t=o;for(let i=0;i<k.length-1;i++)t=t[k[i]]||(t[k[i]]={});t[k[k.length-1]]=v;}
+let toastT;
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2800);}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
+function saveFile(file){const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);}
+function waNumber(p){let d=String(p||'').replace(/[^\d+]/g,'');if(d.startsWith('+'))d=d.slice(1);if(/^0[17]\d{8}$/.test(d))d='254'+d.slice(1);if(/^[17]\d{8}$/.test(d))d='254'+d;return /^\d{9,15}$/.test(d)?d:'';}
+function waLink(phone,text){const n=waNumber(phone);return `https://wa.me/${n}?text=${encodeURIComponent(text)}`;}
+async function copyText(text){try{await navigator.clipboard.writeText(text);return true;}catch(e){const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy');}catch(_){}ta.remove();return ok;}}
+function compress(file,max=1280,q=0.72,type='image/jpeg'){return new Promise((res,rej)=>{const url=URL.createObjectURL(file);const img=new Image();img.onload=()=>{let w=img.naturalWidth,h=img.naturalHeight;const s=Math.min(1,max/Math.max(w,h));w=Math.round(w*s);h=Math.round(h*s);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);URL.revokeObjectURL(url);res(c.toDataURL(type,q));};img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('unreadable'));};img.src=url;});}
+
+/* ---------- Settings ---------- */
+const DEFAULTS={business:'CEO AUTO',phone:'0705 055 474',email:'',location:'',mechanic:'Kennedy',currency:'KSh',prefix:'CEO',logo:'',sign:'',
+  mpesaType:'till',mpesaNo:'',mpesaAcc:'',vat:false,kraPin:'',labourRate:'',intKm:5000,intMonths:3,
+  terms:'Thank you for your business. Please check the car before you drive off and tell us about any concern straight away.',
+  remindTpl:'Hello {name}, this is {business}. Your {car} {reg} is due for {work} {when}. Reply here to book a time that suits you. {phone}',seq:0};
+let settings={...DEFAULTS};
+(function loadSettings(){
+  let saved=null;try{saved=JSON.parse(localStorage.getItem('cs-settings')||'null');}catch(e){}
+  if(!saved){ // first run: borrow branding from the inspection app (same site)
+    try{const ci=JSON.parse(localStorage.getItem('ci-settings')||'null');
+      if(ci){saved={};['business','phone','email','location','logo','currency','prefix','mpesaType','mpesaNo','mpesaAcc'].forEach(k=>{if(ci[k])saved[k]=ci[k];});if(ci.inspector)saved.mechanic=ci.inspector;if(ci.inspSign)saved.sign=ci.inspSign;}
+    }catch(e){}
+  }
+  settings={...DEFAULTS,...(saved||{})};
+  ['business','phone','mechanic'].forEach(k=>{if(!String(settings[k]||'').trim())settings[k]=DEFAULTS[k];});
+})();
+function saveSettings(){try{localStorage.setItem('cs-settings',JSON.stringify(settings));return true;}catch(e){toast('Could not save settings. The logo may be too large.');return false;}}
+function updateBrand(){$('#brandName').innerHTML=`${esc(settings.business.trim()||'CEO AUTO')} <small>Service</small>`;document.title=(settings.business.trim()||'CEO AUTO')+' Service';}
+
+/* Price book: remembers the last price used for each description */
+let prices={};try{prices=JSON.parse(localStorage.getItem('cs-prices')||'{}');}catch(e){}
+function savePrices(){try{localStorage.setItem('cs-prices',JSON.stringify(prices));}catch(e){}}
+function priceKey(d){return String(d||'').trim().toLowerCase();}
+function refreshDescs(){
+  const base=new Set(Object.values(prices).map(p=>p.d));PACKAGES.forEach(p=>p.lines.forEach(l=>base.add(l[1])));
+  $('#descs').innerHTML=[...base].sort().map(d=>`<option value="${esc(d)}">`).join('');
+}
+
+/* ---------- Reference data ---------- */
+const MAKES=['Toyota','Nissan','Mazda','Subaru','Honda','Mitsubishi','Isuzu','Suzuki','Volkswagen','Mercedes-Benz','BMW','Audi','Land Rover','Range Rover','Ford','Hyundai','Kia','Peugeot','Volvo','Lexus','Jeep','Chevrolet','Renault','Daihatsu','Mahindra','Tata','Hino','Mitsubishi Fuso','Scania','MAN','Porsche','Jaguar','Mini','Opel','Skoda','Chery','Haval','BYD','Tesla'];
+const STATUS=[['quote','Quote'],['booked','Booked in'],['progress','In progress'],['done','Ready'],['collected','Collected']];
+const STATUS_PILL={quote:'na',booked:'blue',progress:'att',done:'ok',collected:'ok'};
+const KINDS=[['part','Part'],['labour','Labour'],['other','Other']];
+const METHODS=[['mpesa','M-Pesa'],['cash','Cash'],['bank','Bank transfer'],['card','Card']];
+const DOCS=[['auto','Automatic'],['quote','Quotation'],['invoice','Invoice'],['receipt','Receipt']];
+const FUELS=[['petrol','Petrol'],['diesel','Diesel'],['hybrid','Hybrid'],['electric','Electric']];
+/* Quick-add service packages: [kind, description, qty] — prices come from your price book */
+const PACKAGES=[
+ {id:'minor',t:'Minor service',km:5000,months:3,lines:[['part','Engine oil (litres)',4],['part','Oil filter',1],['part','Sump plug washer',1],['labour','Labour: minor service',1]]},
+ {id:'major',t:'Major service',km:10000,months:6,lines:[['part','Engine oil (litres)',4],['part','Oil filter',1],['part','Air filter',1],['part','Cabin (AC) filter',1],['part','Spark plugs',4],['part','Fuel filter',1],['labour','Labour: major service',1]]},
+ {id:'diesel',t:'Diesel service',km:5000,months:3,lines:[['part','Diesel engine oil (litres)',6],['part','Oil filter',1],['part','Fuel filter / water separator',1],['part','Air filter',1],['labour','Labour: diesel service',1]]},
+ {id:'brakes',t:'Brake service',lines:[['part','Front brake pads (set)',1],['part','Brake fluid DOT 4 (litre)',1],['labour','Labour: brake pads and fluid flush',1]]},
+ {id:'atf',t:'Gearbox (ATF) service',lines:[['part','Automatic transmission fluid (litres)',4],['part','Gearbox filter / gasket',1],['labour','Labour: gearbox fluid service',1]]},
+ {id:'coolant',t:'Coolant flush',lines:[['part','Coolant (litres)',4],['labour','Labour: coolant flush and bleed',1]]},
+ {id:'align',t:'Alignment and balancing',lines:[['labour','Wheel alignment',1],['labour','Wheel balancing (per wheel)',4]]},
+ {id:'scan',t:'Diagnostic scan',lines:[['labour','Diagnostic scan and fault report',1]]},
+ {id:'ac',t:'AC service',lines:[['part','AC gas (refrigerant)',1],['labour','Labour: AC service and leak check',1]]},
+ {id:'battery',t:'Battery',lines:[['part','Battery',1],['labour','Labour: battery fit and charging test',1]]},
+ {id:'shocks',t:'Shock absorbers',lines:[['part','Front shock absorbers (pair)',1],['labour','Labour: shock absorber replacement',1]]},
+ {id:'plugs',t:'Spark plugs',lines:[['part','Spark plugs',4],['labour','Labour: spark plug replacement',1]]}
+];
+
+/* ---------- Storage (IndexedDB with in-memory fallback) ---------- */
+const DB={db:null,mem:null,
+  open(){return new Promise(res=>{try{const r=indexedDB.open('car-service',1);r.onupgradeneeded=()=>r.result.createObjectStore('jobs',{keyPath:'id'});r.onsuccess=()=>{this.db=r.result;res(true);};r.onerror=()=>{this.mem=new Map();res(false);};}catch(e){this.mem=new Map();res(false);}});},
+  store(m){return this.db.transaction('jobs',m).objectStore('jobs');},
+  wrap(q){return new Promise((res,rej)=>{q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});},
+  put(o){if(this.mem){this.mem.set(o.id,JSON.parse(JSON.stringify(o)));return Promise.resolve();}return this.wrap(this.store('readwrite').put(o));},
+  get(id){if(this.mem){const o=this.mem.get(id);return Promise.resolve(o&&JSON.parse(JSON.stringify(o)));}return this.wrap(this.store('readonly').get(id));},
+  all(){if(this.mem)return Promise.resolve([...this.mem.values()]);return this.wrap(this.store('readonly').getAll());},
+  del(id){if(this.mem){this.mem.delete(id);return Promise.resolve();}return this.wrap(this.store('readwrite').delete(id));}
+};
+function readInspections(){return new Promise(res=>{try{const r=indexedDB.open('car-inspections');r.onupgradeneeded=()=>{r.transaction.abort();res([]);};
+  r.onsuccess=()=>{const db=r.result;if(!db.objectStoreNames.contains('inspections')){db.close();res([]);return;}const q=db.transaction('inspections').objectStore('inspections').getAll();q.onsuccess=()=>{db.close();res(q.result||[]);};q.onerror=()=>{db.close();res([]);};};r.onerror=()=>res([]);}catch(e){res([]);}});}
+
+/* ---------- Job model ---------- */
+let cur=null,step='details',all=[];
+const STEPS=['details','work','invoice'];
+const STEP_LABEL={details:'Details',work:'Work and parts',invoice:'Invoice'};
+function newJob(pre){
+  settings.seq=(settings.seq||0)+1;saveSettings();
+  const d=new Date();
+  return migrate({id:uid('j'),ref:`${(settings.prefix||'CEO').trim()||'CEO'}-S${ymd(d)}-${String(settings.seq).padStart(3,'0')}`,
+    createdAt:Date.now(),updatedAt:Date.now(),status:'booked',
+    customer:pre&&pre.customer?{...pre.customer}:{},vehicle:pre&&pre.vehicle?{...pre.vehicle,mileage:''}:{unit:'km'},
+    job:{date:isoDate(d),mechanic:settings.mechanic||''},next:{}});
+}
+function migrate(j){
+  j.customer=j.customer||{};j.vehicle=j.vehicle||{};j.job=j.job||{};j.lines=Array.isArray(j.lines)?j.lines:[];
+  j.pay=j.pay||{};j.pay.method=j.pay.method||'mpesa';j.next=j.next||{};j.photos=Array.isArray(j.photos)?j.photos:[];
+  j.status=j.status||'booked';j.doc=j.doc||'auto';if(j.vat==null)j.vat=!!settings.vat;
+  return j;
+}
+function carName(j){const v=j.vehicle;return [v.make,v.model,v.year].filter(Boolean).join(' ');}
+function lineAmt(l){return num(l.qty||1)*num(l.price);}
+function totals(j){
+  const t={part:0,labour:0,other:0};j.lines.forEach(l=>{t[l.kind in t?l.kind:'other']+=lineAmt(l);});
+  t.sub=t.part+t.labour+t.other;t.disc=Math.min(num(j.discount),t.sub);
+  const net=t.sub-t.disc;t.vat=j.vat?Math.round(net*0.16):0;t.total=net+t.vat;
+  t.paid=num(j.pay.amount);t.balance=Math.max(0,t.total-t.paid);return t;
+}
+function payState(j,t=totals(j)){if(t.total<=0)return t.paid>0?'paid':'none';if(t.paid>=t.total)return'paid';if(t.paid>0)return'part';return'unpaid';}
+const PAY_LABEL={paid:'Paid',part:'Part paid',unpaid:'Unpaid',none:''};
+const PAY_PILL={paid:'ok',part:'att',unpaid:'fail',none:'na'};
+function docType(j,t=totals(j)){
+  if(j.doc&&j.doc!=='auto')return j.doc;
+  if(j.status==='quote')return'quote';
+  return payState(j,t)==='paid'?'receipt':'invoice';
+}
+const DOC_TITLE={quote:'Quotation',invoice:'Invoice',receipt:'Receipt'};
+function workSummary(j){const l=j.lines.filter(x=>x.desc).map(x=>x.desc.replace(/^Labour:\s*/i,''));return l.length?l.slice(0,4).join(', ')+(l.length>4?` and ${l.length-4} more`:''):(j.job.work||j.job.complaint||'');}
+
+/* ---------- Saving ---------- */
+let saveT=null,pending=false;
+function setSave(t){const el=$('#saveState');if(el)el.textContent=t;}
+function touch(){if(!cur)return;cur.updatedAt=Date.now();pending=true;setSave('Saving…');clearTimeout(saveT);saveT=setTimeout(saveNow,450);}
+async function saveNow(){clearTimeout(saveT);if(!cur||!pending)return;pending=false;try{await DB.put(cur);setSave(DB.mem?'Saved (this session only)':'Saved');}catch(e){pending=true;setSave('Not saved');toast('Could not save. The phone storage may be full.');}}
+window.addEventListener('pagehide',()=>{if(pending&&cur&&DB.db){try{DB.store('readwrite').put(cur);}catch(e){}}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveNow();});
+
+/* ---------- Vehicles and reminders ---------- */
+function vehKey(j){const r=normReg(j.vehicle.reg);return r?'r:'+r:(j.customer.phone||j.customer.name?'c:'+(waNumber(j.customer.phone)||j.customer.name.trim().toLowerCase())+':'+carName(j).toLowerCase():'j:'+j.id);}
+function byDateDesc(a,b){return String(b.job.date||'').localeCompare(String(a.job.date||''))||b.createdAt-a.createdAt;}
+function vehicles(list){
+  const m=new Map();
+  list.slice().sort(byDateDesc).forEach(j=>{const k=vehKey(j);if(!m.has(k))m.set(k,{key:k,jobs:[]});m.get(k).jobs.push(j);});
+  return [...m.values()].map(v=>{const last=v.jobs[0];const spent=v.jobs.reduce((s,j)=>s+(j.status==='quote'?0:totals(j).total),0);
+    const withNext=v.jobs.find(j=>j.status!=='quote'&&(j.next.date||j.next.km));return {...v,last,spent,next:withNext&&withNext===v.jobs.find(j=>j.status!=='quote')?withNext:null};});
+}
+function dueList(list){
+  return vehicles(list).filter(v=>v.next&&v.next.next.date&&!v.next.next.done).map(v=>({v,days:daysUntil(v.next.next.date)})).filter(x=>x.days<=14).sort((a,b)=>a.days-b.days);
+}
+function whenText(n){
+  const parts=[];if(n.date){const d=daysUntil(n.date);parts.push(d<0?`since ${fmtDate(n.date)}`:d===0?'today':`on ${fmtDate(n.date)}`);}
+  if(num(n.km))parts.push(`${n.date?'or ':''}at ${kmTxt(n.km)}`);return parts.join(' ');
+}
+function reminderText(j){
+  const n=j.next;const first=(j.customer.name||'').trim().split(/\s+/)[0];
+  return (settings.remindTpl||DEFAULTS.remindTpl)
+    .replace(/\{name\}/g,first||'there').replace(/\{business\}/g,settings.business||'').replace(/\{car\}/g,carName(j)||'car')
+    .replace(/\{reg\}/g,j.vehicle.reg?`(${j.vehicle.reg.toUpperCase()})`:'').replace(/\{work\}/g,(n.work||'its next service').trim())
+    .replace(/\{when\}/g,whenText(n)).replace(/\{phone\}/g,settings.phone||'').replace(/\s+([.,])/g,'$1').replace(/ {2,}/g,' ').trim();
+}
+
+/* ---------- Home ---------- */
+function plateHTML(r){return r?`<span class="plate">${esc(String(r).toUpperCase())}</span>`:'<span class="plate none">No plate</span>';}
+function jobCard(j){
+  const t=totals(j),ps=payState(j,t);
+  return `<div class="card" data-id="${j.id}"><a class="card-link" href="#/j/${j.id}">${plateHTML(j.vehicle.reg)}
+    <span class="c-name">${esc(carName(j)||'Vehicle not entered')}</span>
+    <span class="c-right"><span class="c-amt">${t.total?money(t.total):''}</span><span class="btns" style="gap:4px"><span class="pill ${STATUS_PILL[j.status]}">${esc(STATUS.find(s=>s[0]===j.status)[1])}</span>${j.status!=='quote'&&ps!=='none'?`<span class="pill ${PAY_PILL[ps]}">${PAY_LABEL[ps]}</span>`:''}</span></span>
+    <span class="c-meta">${esc([j.customer.name,fmtDate(j.job.date),workSummary(j)].filter(Boolean).join(' · '))}</span></a>
+    <button type="button" class="card-del" data-del="${j.id}" aria-label="Delete job ${esc(j.ref)}">Delete</button></div>`;
+}
+function dueCard(x){
+  const j=x.v.next,ph=waNumber(j.customer.phone);
+  const tag=x.days<0?`<span class="pill fail">Overdue ${-x.days} day${x.days===-1?'':'s'}</span>`:x.days===0?'<span class="pill att">Due today</span>':`<span class="pill att">Due in ${x.days} day${x.days===1?'':'s'}</span>`;
+  return `<div class="card due${x.days<0?' over':''}"><div class="due-body">
+    <div class="due-top">${plateHTML(j.vehicle.reg)}<b>${esc(carName(j)||'Vehicle')}</b>${tag}${j.next.reminded?`<span class="pill na">Reminded ${esc(fmtDate(j.next.reminded))}</span>`:''}</div>
+    <div class="c-meta" style="white-space:normal">${esc([j.customer.name,(j.next.work||'Next service')+' '+whenText(j.next)].filter(Boolean).join(' · '))}</div>
+    <div class="btns">${ph?`<a class="btn-sm" style="border-color:#167D4A;color:#12693E" href="${esc(waLink(j.customer.phone,reminderText(j)))}" target="_blank" rel="noopener" data-remind="${j.id}">WhatsApp reminder</a><a class="btn-sm" href="tel:${esc(j.customer.phone)}">Call</a>`:'<span class="hint" style="margin:0">No phone number saved</span>'}
+    <button type="button" class="btn-sm" data-new-for="${j.id}">Book a job</button><button type="button" class="btn-sm" data-done-due="${j.id}">Hide</button></div></div></div>`;
+}
+async function renderHome(){
+  all=await DB.all();all.sort(byDateDesc);
+  const now=new Date(),mk=`${now.getFullYear()}-${pad(now.getMonth()+1)}`;
+  const month=all.filter(j=>String(j.job.date||'').startsWith(mk)&&j.status!=='quote');
+  const paidMonth=month.reduce((s,j)=>s+Math.min(totals(j).paid,totals(j).total||totals(j).paid),0);
+  const owed=all.filter(j=>j.status!=='quote').reduce((s,j)=>s+totals(j).balance,0);
+  const due=dueList(all);
+  app.innerHTML=`<div class="home-head"><h1>Jobs</h1><button type="button" class="btn" data-act="new">New job</button></div>
+    ${DB.mem?'<p class="banner">This browser is blocking storage, so jobs will be lost when you close the page. Download a backup before you leave.</p>':''}
+    <div class="stats"><div class="stat"><b>${money(paidMonth)}</b><span>Paid this month</span></div><div class="stat"><b>${money(owed)}</b><span>Unpaid balances</span></div><div class="stat"><b>${month.length}</b><span>Jobs this month</span></div></div>
+    ${due.length?`<h2>Due for service</h2><div class="list">${due.map(dueCard).join('')}</div>`:''}
+    ${all.length?`<input type="search" id="search" placeholder="Search plate, customer, car or work" aria-label="Search jobs" style="margin-bottom:12px">
+      <div class="list" id="jobList">${all.map(jobCard).join('')}</div>`
+    :`<div class="empty-state"><h2>No jobs yet</h2><p>Tap <b>New job</b> when a car comes in. Everything saves on this phone as you go.</p></div>`}
+    <div class="panel no-print"><h2>Backup</h2><p class="hint" style="margin-top:0">Jobs are saved in this browser on this phone only. Download a backup often, and restore it if you change phones.</p>
+    <div class="btns"><button type="button" class="btn-sm" data-act="backup">Download backup</button><button type="button" class="btn-sm" data-act="restore">Restore backup</button><button type="button" class="btn-sm" data-act="csv">Export list for Excel</button></div></div>`;
+}
+function matches(j,q){return [j.vehicle.reg,normReg(j.vehicle.reg),carName(j),j.customer.name,j.customer.phone,j.ref,workSummary(j)].join(' ').toLowerCase().includes(q);}
+function filterJobs(q){q=q.trim().toLowerCase();const el=$('#jobList');if(!el)return;const l=q?all.filter(j=>matches(j,q)):all;el.innerHTML=l.length?l.map(jobCard).join(''):'<p class="hint">No jobs match that search.</p>';}
+
+/* ---------- Customers and vehicle history ---------- */
+let vehs=[];
+function vehCard(v){
+  const j=v.last;
+  return `<div class="card"><a class="card-link" href="#/v/${encodeURIComponent(v.key)}">${plateHTML(j.vehicle.reg)}
+    <span class="c-name">${esc(j.customer.name||'No name')} · ${esc(carName(j)||'Vehicle')}</span>
+    <span class="c-right"><span class="c-amt">${money(v.spent)}</span><span class="pill na">${v.jobs.length} visit${v.jobs.length===1?'':'s'}</span></span>
+    <span class="c-meta">${esc([j.customer.phone,'Last: '+fmtDate(j.job.date),v.next&&v.next.next.date?'Next: '+fmtDate(v.next.next.date):''].filter(Boolean).join(' · '))}</span></a></div>`;
+}
+async function renderCustomers(){
+  all=await DB.all();vehs=vehicles(all).sort((a,b)=>byDateDesc(a.last,b.last));
+  app.innerHTML=`<div class="home-head"><h1>Customers</h1></div>
+    ${vehs.length?`<input type="search" id="vsearch" placeholder="Search plate, name or phone" aria-label="Search customers" style="margin-bottom:12px"><div class="list" id="vehList">${vehs.map(vehCard).join('')}</div>`
+    :'<div class="empty-state"><p>Customers and their cars appear here after the first job.</p></div>'}`;
+}
+function filterVehs(q){q=q.trim().toLowerCase();const el=$('#vehList');if(!el)return;const l=q?vehs.filter(v=>v.jobs.some(j=>matches(j,q))):vehs;el.innerHTML=l.length?l.map(vehCard).join(''):'<p class="hint">No customers match that search.</p>';}
+async function renderVehicle(key){
+  all=await DB.all();const v=vehicles(all).find(x=>x.key===key);
+  if(!v){location.hash='#/customers';return;}
+  const j=v.last,ph=waNumber(j.customer.phone);
+  app.innerHTML=`<p><a href="#/customers">← Customers</a></p>
+    <div class="panel"><div class="job-head" style="margin:0 0 8px">${plateHTML(j.vehicle.reg)}<span class="car">${esc(carName(j)||'Vehicle')}</span></div>
+    <p style="margin:0"><b>${esc(j.customer.name||'No name')}</b>${j.customer.phone?' · '+esc(j.customer.phone):''}</p>
+    <p class="hint" style="margin-top:2px">${v.jobs.length} visit${v.jobs.length===1?'':'s'} · ${money(v.spent)} spent${j.vehicle.vin?' · VIN '+esc(j.vehicle.vin):''}</p>
+    ${v.next&&(v.next.next.date||v.next.next.km)?`<p class="sugg"><b>Next service:</b> ${esc((v.next.next.work||'Service')+' '+whenText(v.next.next))}</p>`:''}
+    <div class="btns" style="margin-top:10px"><button type="button" class="btn" data-new-for="${j.id}">New job for this car</button>
+    ${ph?`<a class="btn btn-wa" href="${esc(waLink(j.customer.phone,v.next?reminderText(v.next):`Hello ${(j.customer.name||'').split(' ')[0]}, this is ${settings.business}. `))}" target="_blank" rel="noopener">WhatsApp</a><a class="btn-sm" href="tel:${esc(j.customer.phone)}">Call</a>`:''}</div></div>
+    <h2>Service history</h2><div class="hist">${v.jobs.map(x=>{const t=totals(x);return `<a class="hrow" href="#/j/${x.id}"><div class="hrow-top"><span>${esc(fmtDate(x.job.date))}${x.vehicle.mileage?' · '+esc(kmTxt(x.vehicle.mileage)):''}</span><span>${t.total?money(t.total):''}</span></div>
+      <p>${esc(workSummary(x)||'No work entered')}</p><p><span class="pill ${STATUS_PILL[x.status]}">${esc(STATUS.find(s=>s[0]===x.status)[1])}</span> <span class="hint">${esc(x.ref)}</span></p></a>`;}).join('')}</div>`;
+}
+
+/* ---------- Job views ---------- */
+function field(label,path,o={}){
+  const v=getPath(cur,path);const id='f_'+path.replace(/\./g,'_');
+  return `<div class="f"><label for="${id}">${label}</label><input id="${id}" type="${o.type||'text'}" data-path="${path}" value="${esc(v==null?'':v)}"${o.ph?` placeholder="${esc(o.ph)}"`:''}${o.list?` list="${o.list}"`:''}${o.cls?` class="${o.cls}"`:''}${o.im?` inputmode="${o.im}"`:''} autocomplete="off"></div>`;
+}
+function sel(label,path,list){const id='f_'+path.replace(/\./g,'_');return `<div class="f"><label for="${id}">${label}</label><select id="${id}" data-path="${path}">${opts(list,getPath(cur,path)||list[0][0])}</select></div>`;}
+function area(label,path,ph,rows=3){const id='f_'+path.replace(/\./g,'_');return `<div class="f"><label for="${id}">${label}</label><textarea id="${id}" rows="${rows}" data-path="${path}" placeholder="${esc(ph||'')}">${esc(getPath(cur,path)||'')}</textarea></div>`;}
+function jobHead(){return `<div class="job-head">${plateHTML(cur.vehicle.reg)}<div><div class="car">${esc(carName(cur)||'New job')}</div><p class="ref">${esc(cur.ref)}</p></div><span class="save" id="saveState" aria-live="polite">Saved</span></div>`;}
+function stepsNav(){return `<nav class="steps" aria-label="Job steps">${STEPS.map((s,n)=>`<a href="#/j/${cur.id}/${s}"${s===step?' aria-current="step"':''}><b>${n+1}</b>${STEP_LABEL[s]}</a>`).join('')}</nav>`;}
+function renderJob(){
+  app.innerHTML=jobHead()+stepsNav()+`<div id="stepBody">${step==='details'?viewDetails():step==='work'?viewWork():viewInvoice()}</div>`;
+  if(step==='invoice')initSigPads();
+}
+function prevMatch(){
+  const r=normReg(cur.vehicle.reg);if(r.length<4)return null;
+  return all.filter(j=>j.id!==cur.id&&normReg(j.vehicle.reg)===r).sort(byDateDesc)[0]||null;
+}
+function prevBox(){
+  const p=prevMatch();if(!p)return '';
+  const filled=cur.customer.name&&cur.vehicle.make;
+  return `<div class="sugg" id="prevBox"><b>Returning car.</b> Last visit ${esc(fmtDate(p.job.date))}${p.vehicle.mileage?' at '+esc(kmTxt(p.vehicle.mileage)):''}: ${esc(workSummary(p)||'no work entered')}.
+    ${filled?'':` <button type="button" class="btn-sm" style="margin-top:6px" data-fill-prev="${p.id}">Fill customer and car details</button>`}</div>`;
+}
+function viewDetails(){
+  return `<section class="panel"><h2>Customer</h2><div class="grid">
+      ${field('Name','customer.name',{ph:'e.g. Jane Wanjiru'})}${field('Phone (for WhatsApp)','customer.phone',{type:'tel',ph:'0712 345 678'})}
+      ${field('Email (optional)','customer.email',{type:'email'})}${field('KRA PIN (optional, for company invoices)','customer.pin',{cls:'upper'})}</div></section>
+    <section class="panel"><h2>Vehicle</h2><div class="grid">
+      ${field('Registration','vehicle.reg',{cls:'upper',ph:'e.g. KDA 123A'})}${field('Mileage now (km)','vehicle.mileage',{type:'number',im:'numeric'})}</div>
+      <div id="prevWrap">${prevBox()}</div>
+      <div class="grid" style="margin-top:12px">
+      ${field('Make','vehicle.make',{list:'makes',ph:'Start typing, e.g. Toyota'})}${field('Model','vehicle.model',{ph:'e.g. Fielder'})}
+      ${field('Year','vehicle.year',{type:'number',im:'numeric'})}${sel('Fuel','vehicle.fuel',FUELS)}
+      ${field('Engine size (cc)','vehicle.cc',{type:'number',im:'numeric'})}${field('Chassis / VIN','vehicle.vin',{cls:'upper'})}</div></section>
+    <section class="panel"><h2>Job</h2><div class="grid">
+      ${field('Date in','job.date',{type:'date'})}${field('Mechanic','job.mechanic')}
+      ${sel('Status','status',STATUS)}${field('Promised for (optional)','job.promised',{type:'date'})}</div>
+      <div style="margin-top:12px">${area('What the customer says','job.complaint','e.g. Squeal when braking, service due, check engine light on',3)}</div>
+      <p class="hint" id="inspHint"></p></section>
+    <div class="next"><a class="btn" href="#/j/${cur.id}/work">Next: work and parts</a></div>`;
+}
+function lineRow(l){
+  return `<div class="line k-${l.kind}" data-line="${l.id}">
+    <select class="k" data-lk="kind" aria-label="Type">${opts(KINDS,l.kind)}</select>
+    <input class="d" type="text" data-lk="desc" value="${esc(l.desc||'')}" list="descs" placeholder="Description" aria-label="Description">
+    <input class="q" type="number" inputmode="decimal" data-lk="qty" value="${esc(l.qty==null?1:l.qty)}" placeholder="Qty" aria-label="Quantity">
+    <input class="p" type="number" inputmode="numeric" data-lk="price" value="${esc(l.price||'')}" placeholder="Unit price" aria-label="Unit price">
+    <span class="amt" data-amt>${lineAmt(l)?money(lineAmt(l)):'—'}</span>
+    <button type="button" class="x" data-del-line="${l.id}" aria-label="Remove line">×</button></div>`;
+}
+function totalsHTML(){
+  const t=totals(cur);
+  return `<div><span>Parts</span><span>${money(t.part)}</span></div><div><span>Labour</span><span>${money(t.labour)}</span></div>${t.other?`<div><span>Other</span><span>${money(t.other)}</span></div>`:''}
+    <div><label for="disc">Discount</label><input id="disc" type="number" inputmode="numeric" data-path="discount" value="${esc(cur.discount||'')}" placeholder="0"></div>
+    ${cur.vat?`<div><span>VAT 16%</span><span>${money(t.vat)}</span></div>`:''}
+    <div class="grand"><span>Total</span><span>${money(t.total)}</span></div>`;
+}
+function refreshTotals(){const el=$('#totals');if(!el)return;const t=totals(cur);
+  const rows=el.querySelectorAll('div');// rebuild except the discount input to keep focus
+  const keep=document.activeElement&&document.activeElement.id==='disc';
+  if(!keep){el.innerHTML=totalsHTML();return;}
+  rows.forEach(r=>{const s=r.firstElementChild&&r.firstElementChild.textContent;const v=r.lastElementChild;
+    if(s==='Parts')v.textContent=money(t.part);else if(s==='Labour')v.textContent=money(t.labour);else if(s==='Other')v.textContent=money(t.other);else if(s==='VAT 16%')v.textContent=money(t.vat);else if(s==='Total')v.textContent=money(t.total);});}
+function nextSuggest(){
+  const pk=PACKAGES.find(p=>p.km&&(cur.pkgs||[]).includes(p.id));
+  const km=pk?pk.km:num(settings.intKm)||5000,mo=pk?pk.months:num(settings.intMonths)||3;
+  return {km,mo,work:pk?pk.t.replace('Major','Minor').replace('Diesel service','Diesel service'):'Minor service'};
+}
+function photosHTML(){return `<div class="photos" id="photos">${cur.photos.map((p,n)=>`<figure class="ph"><img src="${p}" alt="Job photo ${n+1}"><button type="button" class="ph-del" data-del-photo="${n}" aria-label="Remove photo ${n+1}">×</button></figure>`).join('')}<label class="ph-add">Add photo<input type="file" accept="image/*" multiple data-photos></label></div>`;}
+function viewWork(){
+  const s=nextSuggest();
+  return `<section class="panel"><h2>Work and parts</h2>
+    <p class="lbl">Quick add a service</p>
+    <div class="pkgs">${PACKAGES.map(p=>`<button type="button" class="chip" data-pkg="${p.id}" aria-pressed="${(cur.pkgs||[]).includes(p.id)}">${esc(p.t)}</button>`).join('')}</div>
+    <p class="hint">Prices fill in from the last time you charged for the same item. Change any price and it is remembered.</p>
+    <div class="line-hd" aria-hidden="true"><span>Type</span><span>Description</span><span>Qty</span><span>Unit price</span><span>Amount</span><span></span></div>
+    <div class="lines" id="lines">${cur.lines.map(lineRow).join('')}</div>
+    <div class="btns" style="margin-top:10px"><button type="button" class="btn-sm" data-add-line="part">+ Part</button><button type="button" class="btn-sm" data-add-line="labour">+ Labour</button><button type="button" class="btn-sm" data-add-line="other">+ Other</button></div>
+    <div class="totals" id="totals">${totalsHTML()}</div>
+    ${settings.vat?`<label class="check" style="justify-content:flex-end"><input type="checkbox" data-vat${cur.vat?' checked':''}> Add VAT 16%</label>`:''}
+    </section>
+    <section class="panel"><h2>Notes</h2>
+    ${area('Work done (shows on the invoice)','job.work','e.g. Replaced front pads, skimmed discs, flushed brake fluid. Road tested.',3)}
+    <div style="margin-top:12px">${area('Advice for the customer','job.advice','e.g. Rear tyres at 3 mm: replace within 2 months.',2)}</div>
+    <div style="margin-top:12px"><p class="lbl">Photos (old parts, damage, odometer)</p>${photosHTML()}</div></section>
+    <section class="panel"><h2>Next service reminder</h2><div class="grid3">
+      ${field('Next service date','next.date',{type:'date'})}${field('Or at mileage (km)','next.km',{type:'number',im:'numeric'})}${field('Work due','next.work',{ph:'e.g. Minor service'})}</div>
+      <div class="btns" style="margin-top:10px"><button type="button" class="btn-sm" data-next-fill>Set to ${s.mo} months / ${s.km.toLocaleString('en-KE')} km from today</button></div>
+      <p class="hint">Cars appear on the Jobs page two weeks before the date, with a WhatsApp reminder ready to send.</p></section>
+    <div class="next"><a class="btn" href="#/j/${cur.id}/invoice">Next: invoice</a></div>`;
+}
+function mpesaText(){
+  const no=String(settings.mpesaNo||'').trim();if(!no)return '';
+  return settings.mpesaType==='paybill'?`M-Pesa Paybill ${no}${settings.mpesaAcc?`, account ${settings.mpesaAcc}`:`, account ${cur.vehicle.reg?cur.vehicle.reg.toUpperCase():cur.ref}`}`:`M-Pesa Till (Buy Goods) ${no}`;
+}
+function docHTML(){
+  const t=totals(cur),dt=docType(cur,t),v=cur.vehicle,c=cur.customer,ps=payState(cur,t);
+  const groups=[['part','Parts'],['labour','Labour'],['other','Other']].map(([k,l])=>[l,cur.lines.filter(x=>x.kind===k&&(x.desc||num(x.price)))]).filter(g=>g[1].length);
+  const mp=mpesaText();
+  return `<article class="doc" id="doc">
+    <header class="d-head"><div>${settings.logo?`<img class="d-logo" src="${settings.logo}" alt="">`:''}<p class="d-biz">${esc(settings.business||'')}</p>
+      ${[settings.phone,settings.email,settings.location,settings.kraPin?'KRA PIN '+settings.kraPin:''].filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join('')}</div>
+      <div class="d-meta"><p class="d-title">${DOC_TITLE[dt].toUpperCase()}</p><p><b>No.</b> ${esc(cur.ref)}</p><p><b>Date:</b> ${esc(fmtDate(dt==='receipt'&&cur.pay.date?cur.pay.date:cur.job.date))}</p>
+      ${dt==='quote'?'<p>Valid for 14 days</p>':''}</div></header>
+    <div class="d-parties"><div><h4>${dt==='quote'?'Prepared for':'Bill to'}</h4><p><b>${esc(c.name||'—')}</b></p>${c.phone?`<p>${esc(c.phone)}</p>`:''}${c.email?`<p>${esc(c.email)}</p>`:''}${c.pin?`<p>KRA PIN ${esc(c.pin.toUpperCase())}</p>`:''}</div>
+      <div><h4>Vehicle</h4><p><b>${esc(v.reg?v.reg.toUpperCase():'—')}</b> ${esc(carName(cur))}</p>${v.mileage?`<p>Mileage ${esc(kmTxt(v.mileage))}</p>`:''}${v.vin?`<p>VIN ${esc(v.vin.toUpperCase())}</p>`:''}${cur.job.mechanic?`<p>Mechanic: ${esc(cur.job.mechanic)}</p>`:''}</div></div>
+    ${cur.job.complaint?`<p style="font-size:.92rem"><b>Customer concern:</b> ${esc(cur.job.complaint)}</p>`:''}
+    <table class="d-table"><thead><tr><th>Description</th><th class="num">Qty</th><th class="num unit">Unit price</th><th class="num">Amount</th></tr></thead><tbody>
+      ${groups.length?groups.map(([l,rows])=>`${groups.length>1?`<tr class="grp"><td colspan="4">${l}</td></tr>`:''}${rows.map(x=>`<tr><td>${esc(x.desc||'')}</td><td class="num">${esc(String(num(x.qty||1)))}</td><td class="num unit">${money(x.price)}</td><td class="num">${money(lineAmt(x))}</td></tr>`).join('')}`).join(''):'<tr><td colspan="4" style="color:var(--muted)">No items added yet.</td></tr>'}
+    </tbody></table>
+    <div class="d-tot"><div><span>Subtotal</span><span>${money(t.sub)}</span></div>${t.disc?`<div><span>Discount</span><span>−${money(t.disc)}</span></div>`:''}${t.vat?`<div><span>VAT 16%</span><span>${money(t.vat)}</span></div>`:''}
+      <div class="grand"><span>Total</span><span>${money(t.total)}</span></div>
+      ${dt!=='quote'&&t.paid?`<div><span>Paid${cur.pay.method?' ('+esc(METHODS.find(m=>m[0]===cur.pay.method)[1])+(cur.pay.code?' '+esc(cur.pay.code.toUpperCase()):'')+')':''}</span><span>${money(t.paid)}</span></div>`:''}
+      ${dt!=='quote'&&t.balance&&t.paid?`<div class="due-amt"><span>Balance due</span><span>${money(t.balance)}</span></div>`:''}
+      ${dt!=='quote'&&ps==='paid'?'<div style="justify-content:flex-end"><span class="d-paid">PAID</span></div>':''}</div>
+    ${cur.job.work?`<div class="d-box"><h4>Work done</h4><p class="d-pre">${esc(cur.job.work)}</p></div>`:''}
+    ${cur.job.advice?`<div class="d-box"><h4>Advice</h4><p class="d-pre">${esc(cur.job.advice)}</p></div>`:''}
+    ${cur.next.date||num(cur.next.km)?`<div class="d-box" style="border-color:var(--hi);background:#FFFBEA"><h4>Next service</h4><p style="margin:0">${esc((cur.next.work||'Service')+' due '+whenText(cur.next))}, whichever comes first.</p></div>`:''}
+    ${dt!=='receipt'&&mp&&t.balance?`<div class="d-box"><h4>How to pay</h4><p style="margin:0">${esc(mp)}${settings.mpesaType==='till'?'':''}</p></div>`:''}
+    <div class="d-sign"><div>${settings.sign?`<img src="${settings.sign}" alt="Signature">`:''}<span>${esc(cur.job.mechanic||settings.mechanic||'')}, for ${esc(settings.business||'')}</span></div>
+      <div>${cur.custSign?`<img src="${cur.custSign}" alt="Customer signature">`:''}<span>Customer${dt==='quote'?' (approval)':''}${c.name?': '+esc(c.name):''}</span></div></div>
+    ${settings.terms?`<p class="d-foot">${esc(settings.terms)}</p>`:''}
+  </article>`;
+}
+function viewInvoice(){
+  const t=totals(cur);
+  return `<section class="panel no-print"><h2>Payment</h2><div class="grid">
+      <div class="f"><label for="f_pay_amount">Amount paid</label><div style="display:flex;gap:6px"><input id="f_pay_amount" type="number" inputmode="numeric" data-path="pay.amount" value="${esc(cur.pay.amount||'')}" placeholder="0"><button type="button" class="btn-sm" data-paid-full>Paid in full</button></div></div>
+      ${sel('Paid by','pay.method',METHODS)}
+      ${field('M-Pesa or bank code','pay.code',{cls:'upper',ph:'e.g. SLK4H7XQ2P'})}${field('Date paid','pay.date',{type:'date'})}
+      ${sel('Document','doc',DOCS)}${sel('Job status','status',STATUS)}</div>
+      <p class="hint" id="payHint">${payHint(t)}</p>
+      <h3>Customer signature</h3>${sigPad()}
+    </section>
+    <div class="actions no-print">
+      <button type="button" class="btn" data-act="pdf">Share PDF</button>
+      <button type="button" class="btn-sm" data-act="print">Print or save as PDF</button>
+      ${waNumber(cur.customer.phone)?`<a class="btn btn-wa" id="waLink" href="${esc(waLink(cur.customer.phone,summaryText()))}" target="_blank" rel="noopener">WhatsApp summary</a>`:''}
+      <button type="button" class="btn-sm" data-act="copy">Copy summary</button>
+    </div>
+    <div id="docWrap">${docHTML()}</div>`;
+}
+function payHint(t){const ps=payState(cur,t);return t.total?`${DOC_TITLE[docType(cur,t)]} · total ${money(t.total)}${ps==='paid'?' · fully paid':t.paid?` · balance ${money(t.balance)}`:''}`:'Add work and parts first to get a total.';}
+function refreshDoc(){const d=$('#docWrap');if(d)d.innerHTML=docHTML();const h=$('#payHint');if(h)h.textContent=payHint(totals(cur));const w=$('#waLink');if(w)w.href=waLink(cur.customer.phone,summaryText());}
+function summaryText(){
+  const t=totals(cur),dt=docType(cur,t),L=[];
+  L.push(`*${settings.business||''}* — ${DOC_TITLE[dt]} ${cur.ref}`);
+  L.push(`${cur.vehicle.reg?cur.vehicle.reg.toUpperCase()+' ':''}${carName(cur)}${cur.vehicle.mileage?' · '+kmTxt(cur.vehicle.mileage):''}`);
+  L.push('');
+  cur.lines.filter(x=>x.desc).forEach(x=>L.push(`• ${x.desc}${num(x.qty||1)!==1?' ×'+num(x.qty):''}: ${money(lineAmt(x))}`));
+  if(t.disc)L.push(`Discount: −${money(t.disc)}`);if(t.vat)L.push(`VAT 16%: ${money(t.vat)}`);
+  L.push(`*Total: ${money(t.total)}*`);
+  if(dt!=='quote'){if(t.paid)L.push(`Paid: ${money(t.paid)}`);if(t.balance&&t.paid)L.push(`Balance: ${money(t.balance)}`);}
+  const mp=mpesaText();if(t.balance&&mp&&dt!=='receipt')L.push(`Pay via ${mp}`);
+  if(cur.job.advice)L.push('',`Advice: ${cur.job.advice}`);
+  if(cur.next.date||num(cur.next.km))L.push('',`Next service: ${(cur.next.work||'service')} ${whenText(cur.next)}`);
+  L.push('',`${settings.business||''} · ${settings.phone||''}`);
+  return L.join('\n');
+}
+
+/* ---------- Signature ---------- */
+function sigPad(){return `<div class="sigpad"><canvas data-sig aria-label="Signature box: customer signs with a finger"></canvas><div class="sig-foot"><span class="hint" id="sigState" style="margin:0">${cur.custSign?'Saved.':'Customer signs in the box.'}</span><button type="button" class="btn-sm" data-sig-clear>Clear</button></div></div>`;}
+function sigPadSettings(){return `<div class="sigpad"><canvas data-sig-set aria-label="Signature box"></canvas><div class="sig-foot"><span class="hint" id="sigSetState" style="margin:0">${settings.sign?'Saved.':'Sign in the box.'}</span><button type="button" class="btn-sm" data-sig-set-clear>Clear</button></div></div>`;}
+function initSigPads(){
+  app.querySelectorAll('canvas[data-sig],canvas[data-sig-set]').forEach(c=>{
+    const isSet=c.hasAttribute('data-sig-set'),dpr=window.devicePixelRatio||1;
+    c.width=Math.round((c.clientWidth||300)*dpr);c.height=Math.round((c.clientHeight||140)*dpr);
+    const ctx=c.getContext('2d');ctx.lineWidth=2.6*dpr;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#1D2731';
+    const old=isSet?settings.sign:cur&&cur.custSign;if(old){const img=new Image();img.onload=()=>ctx.drawImage(img,0,0,c.width,c.height);img.src=old;}
+    let down=false,drew=false,last=null;
+    const pos=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height];};
+    c.addEventListener('pointerdown',e=>{down=true;drew=false;last=pos(e);try{c.setPointerCapture(e.pointerId);}catch(_){}e.preventDefault();});
+    c.addEventListener('pointermove',e=>{if(!down)return;const q=pos(e);ctx.beginPath();ctx.moveTo(last[0],last[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();last=q;drew=true;e.preventDefault();});
+    const end=()=>{if(!down)return;down=false;if(!drew)return;const url=c.toDataURL('image/png');
+      if(isSet){settings.sign=url;saveSettings();$('#sigSetState').textContent='Saved.';}else{cur.custSign=url;touch();$('#sigState').textContent='Saved.';refreshDoc();}};
+    c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
+  });
+}
+
+/* ---------- PDF ---------- */
+const PDF_LIB='https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js';
+let pdfLibP=null,pdfCache=null;
+function loadPdfLib(){if(window.html2pdf)return Promise.resolve();if(!pdfLibP)pdfLibP=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=PDF_LIB;sc.onload=()=>res();sc.onerror=()=>{pdfLibP=null;sc.remove();rej(new Error('load'));};document.head.appendChild(sc);});return pdfLibP;}
+function pdfName(){return `${DOC_TITLE[docType(cur)]} ${cur.ref}${cur.vehicle.reg?' '+cur.vehicle.reg.toUpperCase():''}.pdf`.replace(/[^\p{L}\p{N} ._-]/gu,'');}
+async function makePdf(){
+  await loadPdfLib();const el=$('#doc');el.classList.add('as-pdf');el.style.width='720px';
+  try{const blob=await window.html2pdf().set({margin:[10,10,12,10],filename:pdfName(),image:{type:'jpeg',quality:0.92},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['.d-table tr','.d-box','.d-sign','.d-tot']}}).from(el).outputPdf('blob');
+    return new File([blob],pdfName(),{type:'application/pdf'});}finally{el.classList.remove('as-pdf');el.style.width='';}
+}
+async function sharePdf(btn){
+  const label=btn.textContent;btn.disabled=true;
+  try{await saveNow();const key=cur.id+':'+cur.updatedAt;
+    if(!pdfCache||pdfCache.key!==key){btn.textContent='Making the PDF…';pdfCache={key,file:await makePdf()};}
+    const file=pdfCache.file;
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title:file.name,text:`${DOC_TITLE[docType(cur)]} ${cur.ref} from ${settings.business}`});}
+      catch(e){if(e.name==='NotAllowedError')toast('The PDF is ready. Tap "Share PDF" again to send it.');else if(e.name!=='AbortError')throw e;}
+    }else{saveFile(file);toast('PDF saved. Attach it in WhatsApp from your downloads.');}
+  }catch(e){toast('Could not make the PDF. Check the internet connection, or use "Print or save as PDF".');}
+  finally{btn.disabled=false;btn.textContent=label;}
+}
+
+/* ---------- Settings view ---------- */
+function sField(label,key,o={}){return `<div class="f"><label for="s_${key}">${label}</label><input id="s_${key}" type="${o.type||'text'}" data-set="${key}" value="${esc(settings[key]==null?'':settings[key])}"${o.ph?` placeholder="${esc(o.ph)}"`:''}${o.cls?` class="${o.cls}"`:''}></div>`;}
+function logoBlock(){return `<div class="logo-row">${settings.logo?`<img class="logo-prev" src="${settings.logo}" alt="Logo"><button type="button" class="btn-sm btn-del" data-logo-del>Remove logo</button>`:''}<label class="btn-sm file-btn">${settings.logo?'Change logo':'Add logo'}<input type="file" accept="image/*" data-logo></label></div>`;}
+function renderSettings(){
+  app.innerHTML=`<h1>Settings</h1>
+  <section class="panel"><h2>Business</h2><div class="grid">${sField('Business name','business')}${sField('Phone','phone',{type:'tel'})}${sField('Email','email',{type:'email'})}${sField('Location','location',{ph:'e.g. Ngong Road, Nairobi'})}${sField('Main mechanic','mechanic')}${sField('Job number prefix','prefix',{cls:'upper'})}</div>
+    <p class="lbl" style="margin-top:12px">Logo (shows on invoices)</p><div id="logoBlock">${logoBlock()}</div>
+    <p class="lbl" style="margin-top:12px">Your signature (shows on invoices)</p>${sigPadSettings()}</section>
+  <section class="panel"><h2>Money</h2><div class="grid">
+    <div class="f"><label for="s_mpesaType">M-Pesa</label><select id="s_mpesaType" data-set="mpesaType">${opts([['till','Till (Buy Goods)'],['paybill','Paybill']],settings.mpesaType)}</select></div>
+    ${sField('Till or Paybill number','mpesaNo',{type:'tel'})}${sField('Paybill account (blank = car plate)','mpesaAcc')}${sField('Currency','currency')}</div>
+    <label class="check" style="margin-top:10px"><input type="checkbox" data-set-vat${settings.vat?' checked':''}> I am VAT registered (adds 16% VAT on new jobs)</label>
+    ${sField('Your KRA PIN (shows on invoices)','kraPin',{cls:'upper'})}</section>
+  <section class="panel"><h2>Reminders</h2><div class="grid">${sField('Default service interval (km)','intKm',{type:'number'})}${sField('Default service interval (months)','intMonths',{type:'number'})}</div>
+    <div class="f" style="margin-top:12px"><label for="s_remindTpl">Reminder message</label><textarea id="s_remindTpl" rows="3" data-set="remindTpl">${esc(settings.remindTpl)}</textarea></div>
+    <p class="hint">Use {name}, {car}, {reg}, {work}, {when}, {business} and {phone}; they fill in for each customer.</p></section>
+  <section class="panel"><h2>Invoice note</h2><div class="f"><label for="s_terms">Printed at the bottom of every quote, invoice and receipt</label><textarea id="s_terms" rows="3" data-set="terms">${esc(settings.terms)}</textarea></div></section>
+  <section class="panel"><h2>Price book</h2><p class="hint" style="margin-top:0">${Object.keys(prices).length} remembered price${Object.keys(prices).length===1?'':'s'}. Prices are learned as you use them on jobs.</p>${Object.keys(prices).length?'<button type="button" class="btn-sm btn-del" data-clear-prices>Clear the price book</button>':''}</section>
+  <section class="panel"><h2>Install on this phone</h2><p class="hint" style="margin-top:0">In Chrome, tap ⋮ then <b>Add to Home screen</b>. The app then opens like a normal app and works without internet.</p><div id="installBox"></div></section>`;
+  initSigPads();if(deferredInstall)$('#installBox').innerHTML='<button type="button" class="btn" data-install>Install the app</button>';
+}
+
+/* ---------- Backup ---------- */
+async function backup(){const list=await DB.all();download(`ceo-auto-service-backup-${isoDate(new Date())}.json`,JSON.stringify({app:'ceo-auto-service',version:1,exported:new Date().toISOString(),settings,prices,jobs:list}),'application/json');toast(`Backup downloaded: ${list.length} job${list.length===1?'':'s'}`);}
+async function restore(file){
+  try{const data=JSON.parse(await file.text());const list=Array.isArray(data)?data:Array.isArray(data.jobs)?data.jobs:null;if(!list)throw new Error('format');
+    let n=0;for(const j of list){if(j&&j.id&&j.lines){await DB.put(migrate(j));n++;}}
+    if(data.prices&&typeof data.prices==='object'){prices={...data.prices,...prices};savePrices();refreshDescs();}
+    if(data.settings&&data.settings.seq>(settings.seq||0)){settings.seq=data.settings.seq;saveSettings();}
+    toast(`Restored ${n} job${n===1?'':'s'}`);renderHome();
+  }catch(e){toast('That file is not a backup from this app.');}
+}
+async function exportCSV(){
+  const list=(await DB.all()).sort(byDateDesc);
+  const cols=['Job no','Date','Status','Customer','Phone','Registration','Vehicle','Mileage','Work','Parts','Labour','Discount','VAT','Total','Paid','Balance','Paid by','Payment code','Next service date','Next service km'];
+  const q=x=>{const s=String(x==null?'':x);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
+  const rows=list.map(j=>{const t=totals(j);return [j.ref,j.job.date,STATUS.find(s=>s[0]===j.status)[1],j.customer.name,j.customer.phone,(j.vehicle.reg||'').toUpperCase(),carName(j),j.vehicle.mileage,workSummary(j),t.part,t.labour,t.disc,t.vat,t.total,t.paid,t.balance,j.pay.amount?METHODS.find(m=>m[0]===j.pay.method)[1]:'',j.pay.code,j.next.date,j.next.km];});
+  download(`ceo-auto-service-jobs-${isoDate(new Date())}.csv`,'\ufeff'+[cols,...rows].map(r=>r.map(q).join(',')).join('\r\n'),'text/csv');
+}
+
+/* ---------- Actions ---------- */
+async function startJob(pre){await saveNow();cur=newJob(pre);pending=true;await saveNow();location.hash=`#/j/${cur.id}/details`;}
+function preFrom(j){return {customer:{name:j.customer.name||'',phone:j.customer.phone||'',email:j.customer.email||'',pin:j.customer.pin||''},vehicle:{...j.vehicle}};}
+function addLine(kind,desc='',qty=1){
+  const p=prices[priceKey(desc)];
+  const l={id:uid('l'),kind,desc,qty,price:p?p.p:(kind==='labour'&&!desc&&settings.labourRate?settings.labourRate:'')};
+  cur.lines.push(l);return l;
+}
+async function inspectionOffer(){
+  const el=$('#inspHint');if(!el)return;
+  const list=(await readInspections()).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).slice(0,30);
+  if(!list.length){el.textContent='';return;}
+  const r=normReg(cur.vehicle.reg);
+  const match=r?list.find(i=>normReg(i.vehicle&&i.vehicle.reg)===r):null;
+  el.innerHTML=`<label for="inspPick" class="lbl" style="margin-top:6px">Start from an inspection (fills the customer, car and recommended work)</label>
+    <div style="display:flex;gap:6px"><select id="inspPick">${list.map(i=>`<option value="${esc(i.id)}"${match&&match.id===i.id?' selected':''}>${esc([(i.vehicle.reg||'').toUpperCase(),[i.vehicle.make,i.vehicle.model].filter(Boolean).join(' '),i.customer&&i.customer.name,i.ref].filter(Boolean).join(' · '))}</option>`).join('')}</select><button type="button" class="btn-sm" data-insp-import>Import</button></div>`;
+}
+async function importInspection(id){
+  const i=(await readInspections()).find(x=>x.id===id);if(!i)return;
+  const v=i.vehicle||{},c=i.customer||{};
+  cur.customer={...cur.customer,name:cur.customer.name||c.name||'',phone:cur.customer.phone||c.phone||''};
+  cur.vehicle={...cur.vehicle,reg:cur.vehicle.reg||v.reg||'',make:cur.vehicle.make||v.make||'',model:cur.vehicle.model||v.model||'',year:cur.vehicle.year||v.year||'',vin:cur.vehicle.vin||v.vin||'',cc:cur.vehicle.cc||v.cc||'',fuel:cur.vehicle.fuel||(v.fuel==='plugin'?'hybrid':v.fuel)||'',mileage:cur.vehicle.mileage||(v.unit==='mi'&&num(v.mileage)?Math.round(num(v.mileage)*1.609):v.mileage)||''};
+  cur.job.inspRef=i.ref;
+  let n=0;
+  Object.values(i.recs||{}).forEach(r=>{if(r&&String(r.text||'').trim()){cur.lines.push({id:uid('l'),kind:'other',desc:String(r.text).trim(),qty:1,price:num(r.cost)||''});n++;}});
+  (i.extraRecs||[]).forEach(r=>{if(r&&String(r.text||'').trim()){cur.lines.push({id:uid('l'),kind:'other',desc:String(r.text).trim(),qty:1,price:num(r.cost)||''});n++;}});
+  if(!cur.job.complaint)cur.job.complaint=`Work from inspection ${i.ref}`;
+  touch();renderJob();toast(n?`Imported ${n} recommended job${n===1?'':'s'} from ${i.ref}. Check them on the next page.`:`Imported the customer and car from ${i.ref}. Add the work on the next page.`);
+}
+
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button,a[data-remind]');if(!b)return;
+  const d=b.dataset;
+  if(d.act==='new'){startJob();return;}
+  if(d.act==='backup'){backup();return;}
+  if(d.act==='restore'){$('#restoreFile').click();return;}
+  if(d.act==='csv'){exportCSV();return;}
+  if(d.act==='print'){await saveNow();window.print();return;}
+  if(d.act==='pdf'){sharePdf(b);return;}
+  if(d.act==='copy'){toast(await copyText(summaryText())?'Summary copied':'Could not copy');return;}
+  if(d.del){const j=all.find(x=>x.id===d.del);if(j&&confirm(`Delete job ${j.ref}${j.vehicle.reg?' ('+j.vehicle.reg.toUpperCase()+')':''}? This cannot be undone.`)){await DB.del(d.del);renderHome();}return;}
+  if(d.newFor){const j=all.find(x=>x.id===d.newFor);if(j)startJob(preFrom(j));return;}
+  if(d.remind){const j=await DB.get(d.remind);if(j){j.next.reminded=isoDate(new Date());await DB.put(j);setTimeout(renderHome,800);}return;}
+  if(d.doneDue){const j=await DB.get(d.doneDue);if(j){j.next.done=true;await DB.put(j);renderHome();toast('Hidden from the due list');}return;}
+  if(d.fillPrev){const p=all.find(x=>x.id===d.fillPrev);if(p){const pre=preFrom(p);cur.customer={...pre.customer,...Object.fromEntries(Object.entries(cur.customer).filter(([k,v])=>v))};const m=cur.vehicle.mileage;cur.vehicle={...pre.vehicle,...Object.fromEntries(Object.entries(cur.vehicle).filter(([k,v])=>v))};cur.vehicle.mileage=m||'';touch();renderJob();toast('Filled from the last visit');}return;}
+  if(d.inspImport!==undefined){const s=$('#inspPick');if(s)importInspection(s.value);return;}
+  if(d.pkg){const p=PACKAGES.find(x=>x.id===d.pkg);cur.pkgs=cur.pkgs||[];
+    if(cur.pkgs.includes(p.id)){toast(`${p.t} is already added. Remove lines with ×.`);return;}
+    cur.pkgs.push(p.id);p.lines.forEach(([k,desc,q])=>{if(!cur.lines.some(l=>priceKey(l.desc)===priceKey(desc)))addLine(k,desc,q);});
+    if(p.km&&!cur.next.date){const t=cur.job.date||isoDate(new Date());cur.next.date=addMonths(t,p.months);if(num(cur.vehicle.mileage))cur.next.km=num(cur.vehicle.mileage)+p.km;cur.next.work=p.id==='diesel'?'Diesel service':'Minor service';}
+    touch();renderJob();return;}
+  if(d.addLine){const l=addLine(d.addLine);touch();$('#lines').insertAdjacentHTML('beforeend',lineRow(l));const inp=$(`[data-line="${l.id}"] .d`);if(inp)inp.focus();return;}
+  if(d.delLine){cur.lines=cur.lines.filter(l=>l.id!==d.delLine);touch();const r=$(`[data-line="${d.delLine}"]`);if(r)r.remove();refreshTotals();return;}
+  if(d.nextFill!==undefined){const s=nextSuggest();cur.next.date=addMonths(isoDate(new Date()),s.mo);if(num(cur.vehicle.mileage))cur.next.km=num(cur.vehicle.mileage)+s.km;cur.next.work=cur.next.work||s.work;cur.next.done=false;touch();renderJob();return;}
+  if(d.paidFull!==undefined){const t=totals(cur);cur.pay.amount=t.total;if(cur.status==='booked'||cur.status==='progress'||cur.status==='quote')cur.status='done';if(!cur.pay.date)cur.pay.date=isoDate(new Date());touch();renderJob();toast('Marked as paid in full');return;}
+  if(d.delPhoto){cur.photos.splice(+d.delPhoto,1);touch();$('#photos').outerHTML=photosHTML();return;}
+  if(d.sigClear!==undefined){cur.custSign='';touch();const c=$('canvas[data-sig]');c.getContext('2d').clearRect(0,0,c.width,c.height);$('#sigState').textContent='Customer signs in the box.';refreshDoc();return;}
+  if(d.sigSetClear!==undefined){settings.sign='';saveSettings();const c=$('canvas[data-sig-set]');c.getContext('2d').clearRect(0,0,c.width,c.height);$('#sigSetState').textContent='Sign in the box.';return;}
+  if(d.logoDel!==undefined){settings.logo='';saveSettings();$('#logoBlock').innerHTML=logoBlock();return;}
+  if(d.clearPrices!==undefined){if(confirm('Forget all remembered prices?')){prices={};savePrices();refreshDescs();renderSettings();}return;}
+  if(d.install!==undefined&&deferredInstall){deferredInstall.prompt();deferredInstall=null;$('#installBox').innerHTML='';return;}
+});
+app.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='search'){filterJobs(t.value);return;}
+  if(t.id==='vsearch'){filterVehs(t.value);return;}
+  if(t.dataset.set){const k=t.dataset.set;settings[k]=t.type==='number'?t.value:t.value;saveSettings();if(k==='business')updateBrand();return;}
+  if(!cur)return;
+  if(t.dataset.path){
+    const p=t.dataset.path;let v=t.value;if(t.classList.contains('upper'))v=v.toUpperCase();
+    setPath(cur,p,v);
+    if(p==='next.date'||p==='next.km')cur.next.done=false;
+    touch();
+    if(p==='vehicle.reg'||p==='vehicle.make'||p==='vehicle.model'||p==='vehicle.year'){const h=$('.job-head');if(h)h.outerHTML=jobHead();setSave('Saving…');}
+    if(p==='vehicle.reg'){const w=$('#prevWrap');if(w)w.innerHTML=prevBox();}
+    if(p==='discount')refreshTotals();
+    if(step==='invoice')refreshDoc();
+    return;
+  }
+  const row=t.closest('[data-line]');
+  if(row&&t.dataset.lk){
+    const l=cur.lines.find(x=>x.id===row.dataset.line);if(!l)return;const k=t.dataset.lk;l[k]=t.value;
+    if(k==='desc'){const p=prices[priceKey(t.value)];if(p&&!num(l.price)){l.price=p.p;row.querySelector('.p').value=p.p;if(p.k&&p.k!==l.kind){l.kind=p.k;row.querySelector('.k').value=p.k;row.className=`line k-${p.k}`;}}}
+    if(k==='kind')row.className=`line k-${l.kind}`;
+    row.querySelector('[data-amt]').textContent=lineAmt(l)?money(lineAmt(l)):'—';
+    touch();refreshTotals();
+  }
+});
+app.addEventListener('change',async e=>{
+  const t=e.target;
+  if(t.dataset.lk==='price'||t.dataset.lk==='desc'){const row=t.closest('[data-line]');const l=cur&&cur.lines.find(x=>x.id===row.dataset.line);
+    if(l&&String(l.desc||'').trim()&&num(l.price)){prices[priceKey(l.desc)]={d:l.desc.trim(),p:num(l.price),k:l.kind};savePrices();refreshDescs();}return;}
+  if(t.dataset.path==='status'||t.dataset.path==='doc'||t.dataset.path==='pay.method'){if(step==='invoice')refreshDoc();return;}
+  if(t.hasAttribute('data-vat')){cur.vat=t.checked;touch();refreshTotals();return;}
+  if(t.hasAttribute('data-set-vat')){settings.vat=t.checked;saveSettings();return;}
+  if(t.hasAttribute('data-photos')){const files=[...t.files];if(!files.length)return;const blk=$('#photos');blk.classList.add('busy');let bad=0;
+    for(const f of files){try{cur.photos.push(await compress(f));}catch(err){bad++;}}if(bad)toast(`${bad} photo${bad===1?'':'s'} could not be read.`);touch();$('#photos').outerHTML=photosHTML();return;}
+  if(t.hasAttribute('data-logo')){const f=t.files[0];if(!f)return;try{const url=await compress(f,480,0.9,'image/png');const prev=settings.logo;settings.logo=url;if(!saveSettings())settings.logo=prev;}catch(err){toast('That image could not be read. Use JPG or PNG.');}$('#logoBlock').innerHTML=logoBlock();return;}
+});
+$('#restoreFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)restore(f);});
+let deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;const b=$('#installBox');if(b)b.innerHTML='<button type="button" class="btn" data-install>Install the app</button>';});
+
+/* ---------- Routing ---------- */
+async function route(){
+  const parts=location.hash.replace(/^#\/?/,'').split('/');
+  document.querySelectorAll('[data-nav]').forEach(a=>a.removeAttribute('aria-current'));
+  await saveNow();
+  if(parts[0]==='j'&&parts[1]){
+    if(!cur||cur.id!==parts[1]){const found=await DB.get(parts[1]);if(!found){toast('That job was not found.');location.hash='#/';return;}cur=migrate(found);}
+    all=await DB.all();
+    step=STEPS.includes(parts[2])?parts[2]:'details';
+    renderJob();if(step==='details')inspectionOffer();
+  }else if(parts[0]==='v'&&parts[1]){cur=null;$('[data-nav="customers"]').setAttribute('aria-current','page');await renderVehicle(decodeURIComponent(parts[1]));}
+  else if(parts[0]==='customers'){cur=null;$('[data-nav="customers"]').setAttribute('aria-current','page');await renderCustomers();}
+  else if(parts[0]==='settings'){cur=null;$('[data-nav="settings"]').setAttribute('aria-current','page');renderSettings();}
+  else{cur=null;$('[data-nav="home"]').setAttribute('aria-current','page');await renderHome();}
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);
+(async()=>{
+  $('#makes').innerHTML=MAKES.map(m=>`<option value="${esc(m)}">`).join('');
+  refreshDescs();updateBrand();
+  const setHdr=()=>document.documentElement.style.setProperty('--hdr',$('.top').offsetHeight+'px');setHdr();window.addEventListener('resize',setHdr);
+  await DB.open();route();
+  if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+})();
+</script>
+</body>
+</html>
