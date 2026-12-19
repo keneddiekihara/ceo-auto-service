@@ -33,8 +33,27 @@ button,input,select,textarea{font:inherit;color:inherit}
 .brand span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mark{width:30px;height:30px;flex:none}
 .top nav{display:flex;gap:2px;flex:none}
-.top nav a{color:#C5CED6;text-decoration:none;font-weight:600;padding:8px 10px;border-radius:6px}
+.top nav a{color:#C5CED6;text-decoration:none;font-weight:600;padding:8px 9px;border-radius:6px}
 .top nav a[aria-current="page"]{color:#fff;background:rgba(255,255,255,.14)}
+@media (max-width:760px){
+  .top nav{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--ink);display:grid;grid-template-columns:repeat(6,1fr);gap:1px;padding:6px 2px max(6px,env(safe-area-inset-bottom));box-shadow:0 -2px 10px rgba(0,0,0,.15)}
+  .top nav a{text-align:center;padding:9px 0;font-size:.76rem;letter-spacing:-.01em}
+  main{padding-bottom:120px}
+  body #toast{bottom:calc(76px + env(safe-area-inset-bottom))}
+}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs a{flex:1;text-align:center;min-height:42px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink-2);font-weight:600;text-decoration:none}
+.tabs a[aria-current="page"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.qty{font-weight:700;font-size:.85rem;padding:2px 9px;border-radius:999px;background:var(--ok-bg);color:var(--ok);white-space:nowrap}
+.qty.low{background:var(--att-bg);color:var(--att)}.qty.out{background:var(--fail-bg);color:var(--fail)}
+.catbar{display:grid;grid-template-columns:150px 1fr auto;gap:8px;align-items:center;font-size:.9rem;margin:4px 0}
+.catbar .bar{height:10px;border-radius:5px;background:var(--line-2);overflow:hidden}.catbar .bar span{display:block;height:100%;background:var(--ink-2)}
+.mtable{width:100%;border-collapse:collapse;font-size:.88rem}.mtable td{white-space:nowrap}.mtable th,.mtable td{padding:6px 8px 6px 0;border-bottom:1px solid var(--line-2);text-align:right}.mtable th:first-child,.mtable td:first-child{text-align:left}.mtable th{color:var(--muted);font-weight:600}
+.neg{color:var(--fail)}.pos{color:var(--ok)}
+.stk{display:block;font-size:.75rem;font-weight:600;color:var(--ok);margin-top:2px}
+.stk.low{color:var(--att)}.stk.out{color:var(--fail)}
+.code{font:12px/1.4 ui-monospace,Consolas,monospace;background:#F5F7F8;border:1px solid var(--line);border-radius:6px;padding:8px;max-height:140px;overflow:auto;white-space:pre}
+ol.steps-list{padding-left:22px;margin:6px 0}ol.steps-list li{margin:3px 0}
 @media (max-width:460px){.top{padding-left:12px;padding-right:12px}.top nav a{padding:8px 6px;font-size:.92rem}.brand{font-size:1.05rem;gap:8px}.brand span small{display:none}}
 main{max-width:800px;margin:0 auto;padding:16px 16px 80px;outline:none}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border:0;border-radius:8px;background:var(--ink);color:#fff;font-weight:600;text-decoration:none;cursor:pointer}
@@ -189,6 +208,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--ink)}
   <nav aria-label="Main">
     <a href="#/" data-nav="home">Jobs</a>
     <a href="#/customers" data-nav="customers">Customers</a>
+    <a href="#/stock" data-nav="stock">Stock</a>
+    <a href="#/suppliers" data-nav="suppliers">Suppliers</a>
+    <a href="#/money" data-nav="money">Money</a>
     <a href="#/settings" data-nav="settings">Settings</a>
   </nav>
 </header>
@@ -209,7 +231,7 @@ const ymd=d=>`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`;
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function fmtDate(iso){if(!iso)return'';const d=new Date(iso+'T00:00:00');return isNaN(d)?iso:d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}
 function num(n){const x=parseFloat(String(n==null?'':n).replace(/,/g,''));return isFinite(x)?x:0;}
-function money(n){return `${settings.currency||'KSh'} ${Math.round(num(n)).toLocaleString('en-KE')}`;}
+function money(n){const v=Math.round(num(n));return `${v<0?'−':''}${settings.currency||'KSh'} ${Math.abs(v).toLocaleString('en-KE')}`;}
 function kmTxt(n){return num(n)?Math.round(num(n)).toLocaleString('en-KE')+' km':'';}
 function normReg(r){return String(r||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
 function addMonths(iso,m){const d=iso?new Date(iso+'T00:00:00'):new Date();if(isNaN(d))return'';const day=d.getDate();d.setMonth(d.getMonth()+m);if(d.getDate()<day)d.setDate(0);return isoDate(d);}
@@ -250,7 +272,7 @@ let prices={};try{prices=JSON.parse(localStorage.getItem('cs-prices')||'{}');}ca
 function savePrices(){try{localStorage.setItem('cs-prices',JSON.stringify(prices));}catch(e){}}
 function priceKey(d){return String(d||'').trim().toLowerCase();}
 function refreshDescs(){
-  const base=new Set(Object.values(prices).map(p=>p.d));PACKAGES.forEach(p=>p.lines.forEach(l=>base.add(l[1])));
+  const base=new Set(Object.values(prices).map(p=>p.d));(window.stockList||[]).forEach(x=>x.name&&base.add(x.name));PACKAGES.forEach(p=>p.lines.forEach(l=>base.add(l[1])));
   $('#descs').innerHTML=[...base].sort().map(d=>`<option value="${esc(d)}">`).join('');
 }
 
@@ -278,15 +300,21 @@ const PACKAGES=[
  {id:'plugs',t:'Spark plugs',lines:[['part','Spark plugs',4],['labour','Labour: spark plug replacement',1]]}
 ];
 
-/* ---------- Storage (IndexedDB with in-memory fallback) ---------- */
+/* ---------- Storage (IndexedDB with in-memory fallback). Deletes leave a marker so other phones learn about them. ---------- */
+const STORES=['jobs','stock','suppliers','expenses'];
 const DB={db:null,mem:null,
-  open(){return new Promise(res=>{try{const r=indexedDB.open('car-service',1);r.onupgradeneeded=()=>r.result.createObjectStore('jobs',{keyPath:'id'});r.onsuccess=()=>{this.db=r.result;res(true);};r.onerror=()=>{this.mem=new Map();res(false);};}catch(e){this.mem=new Map();res(false);}});},
-  store(m){return this.db.transaction('jobs',m).objectStore('jobs');},
+  open(){return new Promise(res=>{try{const r=indexedDB.open('car-service',2);r.onupgradeneeded=()=>{STORES.forEach(n=>{if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n,{keyPath:'id'});});};r.onsuccess=()=>{this.db=r.result;res(true);};r.onerror=()=>{this.fallback();res(false);};r.onblocked=()=>{};}catch(e){this.fallback();res(false);}});},
+  fallback(){this.mem={};STORES.forEach(n=>this.mem[n]=new Map());},
+  store(n,m){return this.db.transaction(n,m).objectStore(n);},
   wrap(q){return new Promise((res,rej)=>{q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});},
-  put(o){if(this.mem){this.mem.set(o.id,JSON.parse(JSON.stringify(o)));return Promise.resolve();}return this.wrap(this.store('readwrite').put(o));},
-  get(id){if(this.mem){const o=this.mem.get(id);return Promise.resolve(o&&JSON.parse(JSON.stringify(o)));}return this.wrap(this.store('readonly').get(id));},
-  all(){if(this.mem)return Promise.resolve([...this.mem.values()]);return this.wrap(this.store('readonly').getAll());},
-  del(id){if(this.mem){this.mem.delete(id);return Promise.resolve();}return this.wrap(this.store('readwrite').delete(id));}
+  async put(o,n='jobs',fromSync){if(!o.updatedAt)o.updatedAt=Date.now();
+    if(this.mem)this.mem[n].set(o.id,JSON.parse(JSON.stringify(o)));else await this.wrap(this.store(n,'readwrite').put(o));
+    if(!fromSync)scheduleSync();},
+  async getRaw(id,n='jobs'){if(this.mem){const o=this.mem[n].get(id);return o&&JSON.parse(JSON.stringify(o));}return this.wrap(this.store(n,'readonly').get(id));},
+  async get(id,n='jobs'){const o=await this.getRaw(id,n);return o&&!o.deleted?o:undefined;},
+  async allRaw(n='jobs'){if(this.mem)return [...this.mem[n].values()].map(o=>JSON.parse(JSON.stringify(o)));return this.wrap(this.store(n,'readonly').getAll());},
+  async all(n='jobs'){return (await this.allRaw(n)).filter(o=>!o.deleted);},
+  del(id,n='jobs'){return this.put({id,deleted:true,updatedAt:Date.now()},n);}
 };
 function readInspections(){return new Promise(res=>{try{const r=indexedDB.open('car-inspections');r.onupgradeneeded=()=>{r.transaction.abort();res([]);};
   r.onsuccess=()=>{const db=r.result;if(!db.objectStoreNames.contains('inspections')){db.close();res([]);return;}const q=db.transaction('inspections').objectStore('inspections').getAll();q.onsuccess=()=>{db.close();res(q.result||[]);};q.onerror=()=>{db.close();res([]);};};r.onerror=()=>res([]);}catch(e){res([]);}});}
@@ -332,8 +360,8 @@ function workSummary(j){const l=j.lines.filter(x=>x.desc).map(x=>x.desc.replace(
 let saveT=null,pending=false;
 function setSave(t){const el=$('#saveState');if(el)el.textContent=t;}
 function touch(){if(!cur)return;cur.updatedAt=Date.now();pending=true;setSave('Saving…');clearTimeout(saveT);saveT=setTimeout(saveNow,450);}
-async function saveNow(){clearTimeout(saveT);if(!cur||!pending)return;pending=false;try{await DB.put(cur);setSave(DB.mem?'Saved (this session only)':'Saved');}catch(e){pending=true;setSave('Not saved');toast('Could not save. The phone storage may be full.');}}
-window.addEventListener('pagehide',()=>{if(pending&&cur&&DB.db){try{DB.store('readwrite').put(cur);}catch(e){}}});
+async function saveNow(){clearTimeout(saveT);if(!cur||!pending)return;pending=false;try{await applyStock(cur);await DB.put(cur);setSave(DB.mem?'Saved (this session only)':'Saved');}catch(e){pending=true;setSave('Not saved');toast('Could not save. The phone storage may be full.');}}
+window.addEventListener('pagehide',()=>{if(pending&&cur&&DB.db){try{DB.store('jobs','readwrite').put(cur);}catch(e){}}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveNow();});
 
 /* ---------- Vehicles and reminders ---------- */
@@ -477,7 +505,7 @@ function lineRow(l){
     <input class="d" type="text" data-lk="desc" value="${esc(l.desc||'')}" list="descs" placeholder="Description" aria-label="Description">
     <input class="q" type="number" inputmode="decimal" data-lk="qty" value="${esc(l.qty==null?1:l.qty)}" placeholder="Qty" aria-label="Quantity">
     <input class="p" type="number" inputmode="numeric" data-lk="price" value="${esc(l.price||'')}" placeholder="Unit price" aria-label="Unit price">
-    <span class="amt" data-amt>${lineAmt(l)?money(lineAmt(l)):'—'}</span>
+    <span class="amt" data-amt>${lineAmt(l)?money(lineAmt(l)):'—'}${stockHint(l)}</span>
     <button type="button" class="x" data-del-line="${l.id}" aria-label="Remove line">×</button></div>`;
 }
 function totalsHTML(){
@@ -650,15 +678,29 @@ function renderSettings(){
     <p class="hint">Use {name}, {car}, {reg}, {work}, {when}, {business} and {phone}; they fill in for each customer.</p></section>
   <section class="panel"><h2>Invoice note</h2><div class="f"><label for="s_terms">Printed at the bottom of every quote, invoice and receipt</label><textarea id="s_terms" rows="3" data-set="terms">${esc(settings.terms)}</textarea></div></section>
   <section class="panel"><h2>Price book</h2><p class="hint" style="margin-top:0">${Object.keys(prices).length} remembered price${Object.keys(prices).length===1?'':'s'}. Prices are learned as you use them on jobs.</p>${Object.keys(prices).length?'<button type="button" class="btn-sm btn-del" data-clear-prices>Clear the price book</button>':''}</section>
+  <section class="panel" id="syncPanel"><h2>Share jobs between phones</h2>
+    <p class="hint" style="margin-top:0">Connect every phone in the garage to one Google Sheet. Jobs, stock, suppliers and expenses then sync between them about once a minute. Photos and signatures stay on the phone that took them.</p>
+    <div class="grid">${sField('Sync link (Apps Script web app URL)','syncUrl',{ph:'https://script.google.com/macros/s/…/exec'})}${sField('Sync key','syncKey')}</div>
+    <div class="btns" style="margin-top:10px"><button type="button" class="btn" data-sync-now>Sync now</button><button type="button" class="btn-sm" data-copy-script>Copy the Google script</button></div>
+    <p class="hint" id="syncText">${esc(syncStatusText())}</p>
+    <details style="margin-top:8px"><summary style="font-weight:600;cursor:pointer">How to set it up (once, about 5 minutes)</summary>
+    <ol class="steps-list"><li>On a computer, open <b>script.google.com</b> with the Google account that should own the data, and click <b>New project</b>.</li>
+    <li>Delete what is there and paste the script (tap <b>Copy the Google script</b> above).</li>
+    <li>On the first line, change <b>change-me</b> to a secret word, and save.</li>
+    <li>Choose the <b>setup</b> function and click <b>Run</b>, then allow access. This creates the sheet "CEO AUTO Service data" in your Drive.</li>
+    <li>Click <b>Deploy → New deployment → Web app</b>. Execute as: <b>Me</b>. Who has access: <b>Anyone</b>. Deploy and copy the web app link.</li>
+    <li>On each phone, paste the link and the secret word here, then tap <b>Sync now</b>.</li></ol>
+    <p class="hint">Keep the phones' date and time set to automatic, because the newest change wins when two phones edit the same job.</p></details></section>
   <section class="panel"><h2>Install on this phone</h2><p class="hint" style="margin-top:0">In Chrome, tap ⋮ then <b>Add to Home screen</b>. The app then opens like a normal app and works without internet.</p><div id="installBox"></div></section>`;
   initSigPads();if(deferredInstall)$('#installBox').innerHTML='<button type="button" class="btn" data-install>Install the app</button>';
 }
 
 /* ---------- Backup ---------- */
-async function backup(){const list=await DB.all();download(`ceo-auto-service-backup-${isoDate(new Date())}.json`,JSON.stringify({app:'ceo-auto-service',version:1,exported:new Date().toISOString(),settings,prices,jobs:list}),'application/json');toast(`Backup downloaded: ${list.length} job${list.length===1?'':'s'}`);}
+async function backup(){const list=await DB.all();const {syncKey,...safe}=settings;download(`ceo-auto-service-backup-${isoDate(new Date())}.json`,JSON.stringify({app:'ceo-auto-service',version:2,exported:new Date().toISOString(),settings:safe,prices,jobs:list,stock:await DB.all('stock'),suppliers:await DB.all('suppliers'),expenses:await DB.all('expenses')}),'application/json');toast(`Backup downloaded: ${list.length} job${list.length===1?'':'s'}`);}
 async function restore(file){
   try{const data=JSON.parse(await file.text());const list=Array.isArray(data)?data:Array.isArray(data.jobs)?data.jobs:null;if(!list)throw new Error('format');
     let n=0;for(const j of list){if(j&&j.id&&j.lines){await DB.put(migrate(j));n++;}}
+    for(const st of ['stock','suppliers','expenses']){if(Array.isArray(data[st]))for(const o of data[st]){if(o&&o.id)await DB.put(o,st);}}
     if(data.prices&&typeof data.prices==='object'){prices={...data.prices,...prices};savePrices();refreshDescs();}
     if(data.settings&&data.settings.seq>(settings.seq||0)){settings.seq=data.settings.seq;saveSettings();}
     toast(`Restored ${n} job${n===1?'':'s'}`);renderHome();
@@ -712,7 +754,7 @@ document.addEventListener('click',async e=>{
   if(d.act==='print'){await saveNow();window.print();return;}
   if(d.act==='pdf'){sharePdf(b);return;}
   if(d.act==='copy'){toast(await copyText(summaryText())?'Summary copied':'Could not copy');return;}
-  if(d.del){const j=all.find(x=>x.id===d.del);if(j&&confirm(`Delete job ${j.ref}${j.vehicle.reg?' ('+j.vehicle.reg.toUpperCase()+')':''}? This cannot be undone.`)){await DB.del(d.del);renderHome();}return;}
+  if(d.del){const j=all.find(x=>x.id===d.del);if(j&&confirm(`Delete job ${j.ref}${j.vehicle.reg?' ('+j.vehicle.reg.toUpperCase()+')':''}? This cannot be undone.`)){j.lines=[];await applyStock(j);await DB.del(d.del);renderHome();}return;}
   if(d.newFor){const j=all.find(x=>x.id===d.newFor);if(j)startJob(preFrom(j));return;}
   if(d.remind){const j=await DB.get(d.remind);if(j){j.next.reminded=isoDate(new Date());await DB.put(j);setTimeout(renderHome,800);}return;}
   if(d.doneDue){const j=await DB.get(d.doneDue);if(j){j.next.done=true;await DB.put(j);renderHome();toast('Hidden from the due list');}return;}
@@ -732,13 +774,15 @@ document.addEventListener('click',async e=>{
   if(d.sigSetClear!==undefined){settings.sign='';saveSettings();const c=$('canvas[data-sig-set]');c.getContext('2d').clearRect(0,0,c.width,c.height);$('#sigSetState').textContent='Sign in the box.';return;}
   if(d.logoDel!==undefined){settings.logo='';saveSettings();$('#logoBlock').innerHTML=logoBlock();return;}
   if(d.clearPrices!==undefined){if(confirm('Forget all remembered prices?')){prices={};savePrices();refreshDescs();renderSettings();}return;}
+  if(d.syncNow!==undefined){syncNow(true);return;}
+  if(d.copyScript!==undefined){toast(await copyText(GAS_SCRIPT)?'Script copied. Paste it into script.google.com.':'Could not copy');return;}
   if(d.install!==undefined&&deferredInstall){deferredInstall.prompt();deferredInstall=null;$('#installBox').innerHTML='';return;}
 });
 app.addEventListener('input',e=>{
   const t=e.target;
   if(t.id==='search'){filterJobs(t.value);return;}
   if(t.id==='vsearch'){filterVehs(t.value);return;}
-  if(t.dataset.set){const k=t.dataset.set;settings[k]=t.type==='number'?t.value:t.value;saveSettings();if(k==='business')updateBrand();return;}
+  if(t.dataset.set){const k=t.dataset.set;settings[k]=t.value.trim?(k==='syncUrl'||k==='syncKey'?t.value.trim():t.value):t.value;saveSettings();if(k==='business')updateBrand();return;}
   if(!cur)return;
   if(t.dataset.path){
     const p=t.dataset.path;let v=t.value;if(t.classList.contains('upper'))v=v.toUpperCase();
@@ -754,9 +798,9 @@ app.addEventListener('input',e=>{
   const row=t.closest('[data-line]');
   if(row&&t.dataset.lk){
     const l=cur.lines.find(x=>x.id===row.dataset.line);if(!l)return;const k=t.dataset.lk;l[k]=t.value;
-    if(k==='desc'){const p=prices[priceKey(t.value)];if(p&&!num(l.price)){l.price=p.p;row.querySelector('.p').value=p.p;if(p.k&&p.k!==l.kind){l.kind=p.k;row.querySelector('.k').value=p.k;row.className=`line k-${p.k}`;}}}
+    if(k==='desc'){const si=stockByName(t.value);if(si){l.stockId=si.id;if(!num(l.price)&&num(si.price)){l.price=si.price;row.querySelector('.p').value=si.price;}if(l.kind!=='part'){l.kind='part';row.querySelector('.k').value='part';row.className='line k-part';}}else delete l.stockId;const p=prices[priceKey(t.value)];if(p&&!num(l.price)){l.price=p.p;row.querySelector('.p').value=p.p;if(p.k&&p.k!==l.kind){l.kind=p.k;row.querySelector('.k').value=p.k;row.className=`line k-${p.k}`;}}}
     if(k==='kind')row.className=`line k-${l.kind}`;
-    row.querySelector('[data-amt]').textContent=lineAmt(l)?money(lineAmt(l)):'—';
+    row.querySelector('[data-amt]').innerHTML=(lineAmt(l)?money(lineAmt(l)):'—')+stockHint(l);
     touch();refreshTotals();
   }
 });
@@ -775,6 +819,234 @@ $('#restoreFile').addEventListener('change',e=>{const f=e.target.files[0];e.targ
 let deferredInstall=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;const b=$('#installBox');if(b)b.innerHTML='<button type="button" class="btn" data-install>Install the app</button>';});
 
+/* ---------- Parts stock ---------- */
+let stockList=[];window.stockList=stockList;
+async function loadStock(){stockList=DB.db||DB.mem?await DB.all('stock'):[];window.stockList=stockList;refreshDescs();}
+function stockByName(d){const k=priceKey(d);return k?stockList.find(x=>priceKey(x.name)===k):null;}
+function stockLevel(x){const q=num(x.qty);return q<=0?'out':q<=num(x.min)?'low':'ok';}
+function stockHint(l){if(!l.stockId)return '';const x=stockList.find(s=>s.id===l.stockId);if(!x)return '';const lv=stockLevel(x);return `<span class="stk ${lv==='ok'?'':lv}">${lv==='out'?'Out of stock':'In stock: '+num(x.qty)}</span>`;}
+async function applyStock(j){
+  const want={};
+  if(!j.deleted&&(j.status==='done'||j.status==='collected'))j.lines.forEach(l=>{if(l.stockId)want[l.stockId]=(want[l.stockId]||0)+num(l.qty==null||l.qty===''?1:l.qty);});
+  const had=j.stockApplied||{};let changed=false;
+  for(const id of new Set([...Object.keys(want),...Object.keys(had)])){
+    const diff=(want[id]||0)-(had[id]||0);if(!diff)continue;
+    const x=await DB.get(id,'stock');if(!x)continue;
+    x.qty=Math.round((num(x.qty)-diff)*100)/100;x.updatedAt=Date.now();await DB.put(x,'stock');changed=true;
+  }
+  j.stockApplied=want;if(changed)await loadStock();
+}
+const PART_CATS=['Filters','Oils and fluids','Brakes','Engine','Electrical','Suspension and steering','Tyres and wheels','Body and lights','Accessories','Other'];
+function partCard(x){const lv=stockLevel(x);
+  return `<div class="card"><a class="card-link" href="#/part/${x.id}" style="grid-template-columns:1fr auto">
+    <span class="c-name">${esc(x.name||'Unnamed part')}</span><span class="c-right" style="grid-row:span 2"><span class="c-amt">${num(x.price)?money(x.price):''}</span><span class="qty ${lv==='ok'?'':lv}">${lv==='out'?'Out':num(x.qty)+' in stock'}</span></span>
+    <span class="c-meta">${esc([x.partNo,x.cat,x.location].filter(Boolean).join(' · ')||'No details')}</span></a></div>`;}
+function supCard(x){return `<div class="card"><a class="card-link" href="#/supplier/${x.id}" style="grid-template-columns:1fr auto"><span class="c-name">${esc(x.name||'Supplier')}</span><span class="c-right" style="grid-row:span 2">${x.phone?`<span class="pill na">${esc(x.phone)}</span>`:''}</span><span class="c-meta">${esc([x.location,x.notes].filter(Boolean).join(' · ')||' ')}</span></a></div>`;}
+async function renderStock(tab){
+  await loadStock();const sups=await DB.all('suppliers');
+  const tabs=`<nav class="tabs"><a href="#/stock"${tab==='parts'?' aria-current="page"':''}>Parts</a><a href="#/suppliers"${tab==='suppliers'?' aria-current="page"':''}>Suppliers</a></nav>`;
+  if(tab==='suppliers'){
+    sups.sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+    app.innerHTML=`<div class="home-head"><h1>Suppliers</h1><a class="btn" href="#/supplier/new">Add supplier</a></div>
+      ${sups.length?`<div class="list">${sups.map(supCard).join('')}</div>`:'<div class="empty-state"><p>Add the shops you buy parts from, so you can call them and track what you spend with each.</p></div>'}`;
+    return;
+  }
+  const list=stockList.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  const low=list.filter(x=>stockLevel(x)!=='ok');
+  const value=list.reduce((s,x)=>s+Math.max(0,num(x.qty))*num(x.cost),0);
+  app.innerHTML=`<div class="home-head"><h1>Stock</h1><a class="btn" href="#/part/new">Add part</a></div>${tabs}
+    <div class="stats"><div class="stat"><b>${list.length}</b><span>Parts</span></div><div class="stat"><b>${money(value)}</b><span>Stock value (cost)</span></div><div class="stat"><b class="${low.length?'neg':''}">${low.length}</b><span>Low or out</span></div></div>
+    ${low.length?`<p class="banner"><b>Reorder:</b> ${low.slice(0,8).map(x=>esc(x.name)+' ('+num(x.qty)+')').join(', ')}${low.length>8?' and more':''}</p>`:''}
+    ${list.length?`<input type="search" id="ssearch" placeholder="Search part name, number or category" aria-label="Search parts" style="margin-bottom:12px"><div class="list" id="partList">${list.map(partCard).join('')}</div>`
+    :'<div class="empty-state"><p>Add the parts you keep in the garage. When a job that uses them is marked <b>Ready</b>, the stock goes down by itself.</p></div>'}`;
+}
+function filterParts(q){q=q.trim().toLowerCase();const el=$('#partList');if(!el)return;const l=stockList.filter(x=>[x.name,x.partNo,x.cat,x.location].join(' ').toLowerCase().includes(q)).sort((a,b)=>String(a.name).localeCompare(String(b.name)));el.innerHTML=l.length?l.map(partCard).join(''):'<p class="hint">No parts match.</p>';}
+function inp(label,name,val,o={}){return `<div class="f"><label for="x_${name}">${label}</label><input id="x_${name}" name="${name}" type="${o.type||'text'}" value="${esc(val==null?'':val)}"${o.ph?` placeholder="${esc(o.ph)}"`:''}${o.im?` inputmode="${o.im}"`:''}${o.req?' required':''}${o.cls?` class="${o.cls}"`:''} autocomplete="off"></div>`;}
+function selx(label,name,list,val){return `<div class="f"><label for="x_${name}">${label}</label><select id="x_${name}" name="${name}">${opts(list,val)}</select></div>`;}
+function formData(form){const o={};new FormData(form).forEach((v,k)=>{o[k]=typeof v==='string'?v.trim():v;});return o;}
+async function renderPart(id){
+  const sups=await DB.all('suppliers');const x=id==='new'?{id:uid('p'),qty:'',min:'2',cat:'Other'}:await DB.get(id,'stock');
+  if(!x){location.hash='#/stock';return;}
+  const supOpts=[['','None']].concat(sups.map(s=>[s.id,s.name||'Supplier']));
+  let used=[];if(id!=='new'){const jobs=await DB.all();used=jobs.filter(j=>j.stockApplied&&j.stockApplied[x.id]).sort(byDateDesc).slice(0,10);}
+  app.innerHTML=`<p><a href="#/stock">← Stock</a></p><h1>${id==='new'?'Add part':esc(x.name)}</h1>
+    <form class="panel" id="partForm" data-id="${x.id}"><div class="grid">
+      ${inp('Part name (as you write it on invoices)','name',x.name,{req:1,ph:'e.g. Oil filter Toyota 90915'})}${inp('Part number','partNo',x.partNo,{cls:'upper'})}
+      ${selx('Category','cat',PART_CATS.map(c=>[c,c]),x.cat||'Other')}${inp('Shelf / location','location',x.location,{ph:'e.g. Rack B2'})}
+      ${inp('Quantity in stock','qty',x.qty,{type:'number',im:'decimal'})}${inp('Reorder when at or below','min',x.min,{type:'number',im:'decimal'})}
+      ${inp('Buying price (cost each)','cost',x.cost,{type:'number',im:'numeric'})}${inp('Selling price each','price',x.price,{type:'number',im:'numeric'})}
+      ${selx('Usual supplier','supplierId',supOpts,x.supplierId||'')}</div>
+      <div class="btns" style="margin-top:14px"><button type="submit" class="btn">Save part</button>${id==='new'?'':`<button type="button" class="btn-sm btn-del" data-del-part="${x.id}">Delete part</button>`}</div></form>
+    ${id==='new'?'':`<form class="panel" id="receiveForm" data-id="${x.id}"><h2>Receive stock</h2><div class="grid3">
+      ${inp('Quantity received','rqty','',{type:'number',im:'decimal',req:1})}${inp('Cost each','rcost',x.cost,{type:'number',im:'numeric'})}${selx('From supplier','rsup',supOpts,x.supplierId||'')}</div>
+      <label class="check" style="margin-top:8px"><input type="checkbox" name="rexp" checked> Record the purchase as an expense</label>
+      <button type="submit" class="btn" style="margin-top:8px">Add to stock</button></form>
+      <section class="panel"><h2>Used on jobs</h2>${used.length?`<div class="hist">${used.map(j=>`<a class="hrow" href="#/j/${j.id}"><div class="hrow-top"><span>${esc(fmtDate(j.job.date))} · ${esc((j.vehicle.reg||'').toUpperCase())}</span><span>${num(j.stockApplied[x.id])} used</span></div><p>${esc(j.customer.name||'')} ${esc(carName(j))}</p></a>`).join('')}</div>`:'<p class="hint" style="margin:0">Not used on a finished job yet.</p>'}</section>`}`;
+}
+async function renderSupplier(id){
+  const x=id==='new'?{id:uid('s')}:await DB.get(id,'suppliers');if(!x){location.hash='#/suppliers';return;}
+  let parts=[],spent=0;if(id!=='new'){parts=stockList.filter(p=>p.supplierId===x.id);spent=(await DB.all('expenses')).filter(e=>e.supplierId===x.id).reduce((s,e)=>s+num(e.amount),0);}
+  const ph=waNumber(x.phone);
+  app.innerHTML=`<p><a href="#/suppliers">← Suppliers</a></p><h1>${id==='new'?'Add supplier':esc(x.name)}</h1>
+    ${id!=='new'&&ph?`<div class="btns" style="margin-bottom:12px"><a class="btn-sm" href="tel:${esc(x.phone)}">Call</a><a class="btn btn-wa" href="https://wa.me/${ph}" target="_blank" rel="noopener">WhatsApp</a></div>`:''}
+    <form class="panel" id="supForm" data-id="${x.id}"><div class="grid">${inp('Name','name',x.name,{req:1,ph:'e.g. Kirinyaga Road Spares'})}${inp('Phone','phone',x.phone,{type:'tel'})}${inp('Location','location',x.location)}${inp('Notes','notes',x.notes,{ph:'e.g. Toyota parts, gives credit'})}</div>
+    <div class="btns" style="margin-top:14px"><button type="submit" class="btn">Save supplier</button>${id==='new'?'':`<button type="button" class="btn-sm btn-del" data-del-sup="${x.id}">Delete supplier</button>`}</div></form>
+    ${id==='new'?'':`<section class="panel"><h2>With this supplier</h2><p style="margin:0">${money(spent)} spent (recorded expenses) · ${parts.length} part${parts.length===1?'':'s'} usually bought here</p>${parts.length?`<div class="list" style="margin-top:10px">${parts.map(partCard).join('')}</div>`:''}</section>`}`;
+}
+
+/* ---------- Money: expenses and profit ---------- */
+const EXP_CATS=['Parts and stock','Rent','Wages','Electricity and water','Tools and equipment','Fuel and transport','Airtime and internet','Licences and fees','Marketing','Other'];
+function paidIn(j){if(j.status==='quote')return 0;const t=totals(j);return t.total>0?Math.min(t.paid,t.total):t.paid;}
+function payMonth(j){return String(j.pay.date||j.job.date||'').slice(0,7);}
+function monthLabel(m){const d=new Date(m+'-01T00:00:00');return isNaN(d)?m:d.toLocaleDateString('en-GB',{month:'long',year:'numeric'});}
+function prevMonth(m,k){const d=new Date(m+'-01T00:00:00');d.setMonth(d.getMonth()-k);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`;}
+async function renderMoney(month){
+  const now=new Date();const m=/^\d{4}-\d{2}$/.test(month||'')?month:`${now.getFullYear()}-${pad(now.getMonth()+1)}`;
+  const jobs=await DB.all(),exps=await DB.all('expenses'),sups=await DB.all('suppliers');
+  const inOf=mm=>jobs.filter(j=>payMonth(j)===mm).reduce((s,j)=>s+paidIn(j),0);
+  const outOf=mm=>exps.filter(e=>String(e.date||'').slice(0,7)===mm).reduce((s,e)=>s+num(e.amount),0);
+  const mIn=inOf(m),mOut=outOf(m),profit=mIn-mOut;
+  const owed=jobs.filter(j=>j.status!=='quote').reduce((s,j)=>s+totals(j).balance,0);
+  const list=exps.filter(e=>String(e.date||'').slice(0,7)===m).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  const cats={};list.forEach(e=>{cats[e.cat||'Other']=(cats[e.cat||'Other']||0)+num(e.amount);});
+  const maxCat=Math.max(1,...Object.values(cats));
+  const months=[0,1,2,3,4,5].map(k=>prevMonth(m,k));
+  const supName=id=>{const s=sups.find(x=>x.id===id);return s?s.name:'';};
+  app.innerHTML=`<div class="home-head"><h1>Money</h1><input type="month" id="monthPick" value="${m}" aria-label="Month" style="width:auto"></div>
+    <div class="stats"><div class="stat"><b class="pos">${money(mIn)}</b><span>Money in</span></div><div class="stat"><b class="neg">${money(mOut)}</b><span>Money out</span></div><div class="stat"><b class="${profit<0?'neg':''}">${money(profit)}</b><span>Profit, ${esc(monthLabel(m).split(' ')[0])}</span></div></div>
+    <p class="hint" style="margin-top:-6px">Money in counts payments recorded on jobs. ${owed?`Customers still owe ${money(owed)}.`:''}</p>
+    <form class="panel" id="expForm"><h2>Add an expense</h2><div class="grid">
+      ${inp('Date','date',isoDate(new Date()),{type:'date'})}${selx('Category','cat',EXP_CATS.map(c=>[c,c]),'Parts and stock')}
+      ${inp('What for','desc','',{ph:'e.g. Brake pads for KDA 123A',req:1})}${inp('Amount','amount','',{type:'number',im:'numeric',req:1})}
+      ${selx('Paid by','method',METHODS,'mpesa')}${selx('Supplier (optional)','supplierId',[['','None']].concat(sups.map(s=>[s.id,s.name||'Supplier'])),'')}</div>
+      <button type="submit" class="btn" style="margin-top:12px">Save expense</button></form>
+    <section class="panel"><h2>Expenses in ${esc(monthLabel(m))}</h2>
+      ${Object.keys(cats).length?Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="catbar"><span>${esc(c)}</span><span class="bar"><span style="width:${Math.round(v/maxCat*100)}%"></span></span><b>${money(v)}</b></div>`).join(''):''}
+      ${list.length?`<div class="hist" style="margin-top:10px">${list.map(e=>`<div class="hrow"><div class="hrow-top"><span>${esc(e.desc||e.cat)}</span><span>${money(e.amount)}</span></div><p>${esc([fmtDate(e.date),e.cat,METHODS.find(x=>x[0]===e.method)?.[1],supName(e.supplierId)].filter(Boolean).join(' · '))} <button type="button" class="link-btn btn-del" data-del-exp="${e.id}" style="border:0;background:none;color:var(--fail);font-weight:600;cursor:pointer;margin-left:6px">Delete</button></p></div>`).join('')}</div>`:'<p class="hint" style="margin:0">No expenses recorded this month.</p>'}</section>
+    <section class="panel"><h2>Last six months</h2><table class="mtable"><thead><tr><th>Month</th><th>In</th><th>Out</th><th>Profit</th></tr></thead><tbody>
+      ${months.map(mm=>{const a=inOf(mm),b=outOf(mm);return `<tr><td>${esc(new Date(mm+'-01T00:00:00').toLocaleDateString('en-GB',{month:'short',year:'numeric'}))}</td><td>${money(a)}</td><td>${money(b)}</td><td class="${a-b<0?'neg':''}">${money(a-b)}</td></tr>`;}).join('')}</tbody></table></section>`;
+}
+
+/* ---------- Forms and actions for stock and money ---------- */
+document.addEventListener('submit',async e=>{
+  const f=e.target;if(!['partForm','receiveForm','supForm','expForm'].includes(f.id))return;e.preventDefault();
+  const v=formData(f);
+  if(f.id==='partForm'){
+    const old=await DB.getRaw(f.dataset.id,'stock')||{id:f.dataset.id};
+    const x={...old,name:v.name,partNo:v.partNo.toUpperCase(),cat:v.cat,location:v.location,qty:v.qty===''?0:num(v.qty),min:num(v.min),cost:v.cost,price:v.price,supplierId:v.supplierId,updatedAt:Date.now()};
+    delete x.deleted;await DB.put(x,'stock');if(num(x.price))prices[priceKey(x.name)]={d:x.name,p:num(x.price),k:'part'};savePrices();
+    await loadStock();toast('Part saved');location.hash='#/stock';return;
+  }
+  if(f.id==='receiveForm'){
+    const x=await DB.get(f.dataset.id,'stock');const q=num(v.rqty);if(!x||q<=0){toast('Enter the quantity received.');return;}
+    x.qty=Math.round((num(x.qty)+q)*100)/100;if(num(v.rcost))x.cost=num(v.rcost);if(v.rsup)x.supplierId=v.rsup;x.updatedAt=Date.now();await DB.put(x,'stock');
+    if(v.rexp&&num(v.rcost))await DB.put({id:uid('e'),date:isoDate(new Date()),cat:'Parts and stock',desc:`${x.name} ×${q}`,amount:Math.round(q*num(v.rcost)),method:'mpesa',supplierId:v.rsup||'',updatedAt:Date.now()},'expenses');
+    await loadStock();toast(`Added ${q}. Now ${x.qty} in stock.`);renderPart(x.id);return;
+  }
+  if(f.id==='supForm'){
+    const old=await DB.getRaw(f.dataset.id,'suppliers')||{id:f.dataset.id};const x={...old,...v,updatedAt:Date.now()};delete x.deleted;
+    await DB.put(x,'suppliers');toast('Supplier saved');location.hash='#/suppliers';return;
+  }
+  if(f.id==='expForm'){
+    if(num(v.amount)<=0){toast('Enter the amount.');return;}
+    await DB.put({id:uid('e'),date:v.date||isoDate(new Date()),cat:v.cat,desc:v.desc,amount:num(v.amount),method:v.method,supplierId:v.supplierId,updatedAt:Date.now()},'expenses');
+    toast('Expense saved');renderMoney(String(v.date||'').slice(0,7));return;
+  }
+});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.delPart){if(confirm('Delete this part from stock?')){await DB.del(d.delPart,'stock');await loadStock();location.hash='#/stock';}return;}
+  if(d.delSup){if(confirm('Delete this supplier?')){await DB.del(d.delSup,'suppliers');location.hash='#/suppliers';}return;}
+  if(d.delExp){if(confirm('Delete this expense?')){await DB.del(d.delExp,'expenses');renderMoney($('#monthPick')&&$('#monthPick').value);}return;}
+});
+app.addEventListener('input',e=>{if(e.target.id==='ssearch')filterParts(e.target.value);});
+app.addEventListener('change',e=>{if(e.target.id==='monthPick'&&e.target.value)location.hash='#/money/'+e.target.value;});
+
+/* ---------- Sync between phones (Google Apps Script + Sheet) ---------- */
+let syncState={};try{syncState=JSON.parse(localStorage.getItem('cs-sync')||'{}');}catch(e){}
+function saveSyncState(){try{localStorage.setItem('cs-sync',JSON.stringify(syncState));}catch(e){}}
+let syncTimer=null,syncing=false,syncAgain=false;
+function syncOn(){return /^https:\/\/script\.google(usercontent)?\.com\//.test(String(settings.syncUrl||'').trim());}
+function scheduleSync(){if(!syncOn())return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncNow(false),4000);}
+function syncStatusText(){if(!String(settings.syncUrl||'').trim())return 'Not connected. Jobs stay on this phone only.';if(!syncOn())return 'That link does not look like an Apps Script web app link.';
+  return syncState.error?`Last sync failed: ${syncState.error}`:syncState.last?`Last synced ${new Date(syncState.last).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}.`:'Connected, not synced yet.';}
+function setSyncText(){const el=$('#syncText');if(el)el.textContent=syncStatusText();}
+function slim(n,o){if(n!=='jobs')return o;const c={...o};delete c.photos;delete c.custSign;return c;}
+async function syncNow(manual){
+  if(!syncOn()){if(manual)toast(String(settings.syncUrl||'').trim()?'That sync link is not an Apps Script web app link.':'Add the sync link and key first.');return;}
+  if(!DB.db&&!DB.mem)return;
+  if(syncing){syncAgain=true;return;}syncing=true;const el=$('#syncText');if(el&&manual)el.textContent='Syncing…';
+  try{
+    await saveNow();
+    const started=Date.now(),since=syncState.pushedAt||0,items=[];
+    for(const n of STORES)(await DB.allRaw(n)).forEach(o=>{if((o.updatedAt||0)>since)items.push({store:n,id:o.id,updatedAt:o.updatedAt||0,data:slim(n,o)});});
+    const res=await fetch(String(settings.syncUrl).trim(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:settings.syncKey||'',device:settings.mechanic||'',since:syncState.rev||0,items})});
+    const out=await res.json();if(!out||!out.ok)throw new Error(out&&out.error||'no answer');
+    let got=0,curChanged=false;
+    for(const it of out.items||[]){
+      if(!STORES.includes(it.store)||!it.id)continue;
+      const local=await DB.getRaw(it.id,it.store);if(local&&(local.updatedAt||0)>=it.updatedAt)continue;
+      const dta={...(it.data||{}),id:it.id,updatedAt:it.updatedAt};
+      if(it.store==='jobs'&&local&&!dta.deleted){if(local.photos&&!dta.photos)dta.photos=local.photos;if(local.custSign&&!dta.custSign)dta.custSign=local.custSign;}
+      await DB.put(dta,it.store,true);got++;if(cur&&it.store==='jobs'&&it.id===cur.id)curChanged=true;
+    }
+    syncState={rev:out.rev||syncState.rev||0,pushedAt:started,last:Date.now()};saveSyncState();
+    if(manual)toast(`Synced. Sent ${items.length}, received ${got}.`);
+    if(got)await afterSync(curChanged);
+  }catch(err){syncState.error=String(err&&err.message||err).slice(0,80);saveSyncState();if(manual)toast('Sync failed. Check the link, the key and the internet.');}
+  finally{syncing=false;setSyncText();if(syncAgain){syncAgain=false;scheduleSync();}}
+}
+async function afterSync(curChanged){
+  await loadStock();
+  const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.closest('#app'))return;
+  if(cur){if(curChanged&&!pending){const f=await DB.get(cur.id);if(f){cur=migrate(f);all=await DB.all();renderJob();}else{cur=null;location.hash='#/';}}return;}
+  const h=location.hash.replace(/^#\/?/,'');if(h===''||h.startsWith('customers')||h.startsWith('stock')||h.startsWith('suppliers')||h.startsWith('money')||h.startsWith('v/'))route();
+}
+const GAS_SCRIPT=`// CEO AUTO Service: sync between phones. Paste into script.google.com
+const KEY = 'change-me'; // change this to your own secret word, then use the same word in the app
+
+function setup() { sheet_(); }
+
+function sheet_() {
+  const p = PropertiesService.getScriptProperties();
+  let ss = null; const id = p.getProperty('SHEET_ID');
+  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) {} }
+  if (!ss) { ss = SpreadsheetApp.create('CEO AUTO Service data'); p.setProperty('SHEET_ID', ss.getId()); }
+  let sh = ss.getSheetByName('Sync');
+  if (!sh) { sh = ss.insertSheet('Sync'); sh.appendRow(['id', 'store', 'updatedAt', 'rev', 'device', 'json']); sh.setFrozenRows(1); }
+  return sh;
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (String(req.key) !== KEY) return out_({ ok: false, error: 'Wrong key' });
+    const sh = sheet_(); const last = sh.getLastRow();
+    const data = last > 1 ? sh.getRange(2, 1, last - 1, 6).getValues() : [];
+    const idx = {}; data.forEach((r, i) => { idx[r[1] + ':' + r[0]] = i; });
+    const p = PropertiesService.getScriptProperties(); let rev = Number(p.getProperty('REV') || 0);
+    const appends = [];
+    (req.items || []).forEach(it => {
+      if (!it || !it.id || !it.store) return;
+      const json = JSON.stringify(it.data || {}); if (json.length > 49000) return;
+      const k = it.store + ':' + it.id; const i = idx[k]; const t = Number(it.updatedAt) || 0;
+      if (i == null) { rev++; const row = [String(it.id), it.store, t, rev, String(req.device || ''), json]; idx[k] = data.length; data.push(row); appends.push(row); }
+      else if (Number(data[i][2]) < t) { rev++; data[i] = [String(it.id), it.store, t, rev, String(req.device || ''), json]; sh.getRange(i + 2, 1, 1, 6).setValues([data[i]]); }
+    });
+    if (appends.length) sh.getRange(Math.max(last, 1) + 1, 1, appends.length, 6).setValues(appends);
+    p.setProperty('REV', String(rev));
+    const since = Number(req.since) || 0;
+    const items = data.filter(r => Number(r[3]) > since).map(r => ({ id: String(r[0]), store: String(r[1]), updatedAt: Number(r[2]), data: JSON.parse(r[5]) }));
+    return out_({ ok: true, rev: rev, items: items });
+  } catch (err) { return out_({ ok: false, error: String(err) }); }
+  finally { lock.releaseLock(); }
+}
+
+function doGet() { return out_({ ok: true, app: 'ceo-auto-service-sync' }); }
+function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+`;
+
 /* ---------- Routing ---------- */
 async function route(){
   const parts=location.hash.replace(/^#\/?/,'').split('/');
@@ -787,6 +1059,11 @@ async function route(){
     renderJob();if(step==='details')inspectionOffer();
   }else if(parts[0]==='v'&&parts[1]){cur=null;$('[data-nav="customers"]').setAttribute('aria-current','page');await renderVehicle(decodeURIComponent(parts[1]));}
   else if(parts[0]==='customers'){cur=null;$('[data-nav="customers"]').setAttribute('aria-current','page');await renderCustomers();}
+  else if(parts[0]==='stock'&&parts[1]!=='suppliers'){cur=null;$('[data-nav="stock"]').setAttribute('aria-current','page');await renderStock('parts');}
+  else if(parts[0]==='suppliers'||(parts[0]==='stock'&&parts[1]==='suppliers')){cur=null;$('[data-nav="suppliers"]').setAttribute('aria-current','page');await renderStock('suppliers');}
+  else if(parts[0]==='part'&&parts[1]){cur=null;$('[data-nav="stock"]').setAttribute('aria-current','page');await renderPart(parts[1]);}
+  else if(parts[0]==='supplier'&&parts[1]){cur=null;$('[data-nav="suppliers"]').setAttribute('aria-current','page');await renderSupplier(parts[1]);}
+  else if(parts[0]==='money'){cur=null;$('[data-nav="money"]').setAttribute('aria-current','page');await renderMoney(parts[1]);}
   else if(parts[0]==='settings'){cur=null;$('[data-nav="settings"]').setAttribute('aria-current','page');renderSettings();}
   else{cur=null;$('[data-nav="home"]').setAttribute('aria-current','page');await renderHome();}
   window.scrollTo(0,0);
@@ -796,7 +1073,8 @@ window.addEventListener('hashchange',route);
   $('#makes').innerHTML=MAKES.map(m=>`<option value="${esc(m)}">`).join('');
   refreshDescs();updateBrand();
   const setHdr=()=>document.documentElement.style.setProperty('--hdr',$('.top').offsetHeight+'px');setHdr();window.addEventListener('resize',setHdr);
-  await DB.open();route();
+  await DB.open();await loadStock();route();
+  setTimeout(()=>syncNow(false),2500);setInterval(()=>{if(document.visibilityState==='visible'&&navigator.onLine)syncNow(false);},60000);window.addEventListener('online',()=>syncNow(false));
   if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))){navigator.serviceWorker.register('sw.js').catch(()=>{});}
 })();
 </script>
