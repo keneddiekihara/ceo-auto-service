@@ -37,7 +37,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .top nav a[aria-current="page"]{color:#fff;background:rgba(255,255,255,.14)}
 @media (max-width:760px){
   .top nav{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--ink);display:grid;grid-template-columns:repeat(6,1fr);gap:1px;padding:6px 2px max(6px,env(safe-area-inset-bottom));box-shadow:0 -2px 10px rgba(0,0,0,.15)}
-  .top nav a{text-align:center;padding:9px 0;font-size:.76rem;letter-spacing:-.01em}
+  .top nav a{text-align:center;padding:9px 0;font-size:.72rem;letter-spacing:-.02em;overflow:hidden;text-overflow:clip}
   main{padding-bottom:120px}
   body #toast{bottom:calc(76px + env(safe-area-inset-bottom))}
 }
@@ -52,6 +52,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .neg{color:var(--fail)}.pos{color:var(--ok)}
 .stk{display:block;font-size:.75rem;font-weight:600;color:var(--ok);margin-top:2px}
 .stk.low{color:var(--att)}.stk.out{color:var(--fail)}
+.thumb{width:56px;height:56px;border-radius:8px;object-fit:cover;border:1px solid var(--line);background:#fff;flex:none}
+.pimg{width:140px;height:140px;border-radius:10px;object-fit:cover;border:1px solid var(--line);background:#fff}
+.mbox{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.mbox div{background:var(--na-bg);border-radius:8px;padding:8px 10px}.mbox b{display:block;font:700 1.2rem/1.1 'Barlow Condensed',sans-serif}.mbox span{font-size:.8rem;color:var(--muted);font-weight:600}
+.mpill{font-weight:700;font-size:.78rem;padding:1px 8px;border-radius:999px;white-space:nowrap}.mpill.good{background:var(--ok-bg);color:var(--ok)}.mpill.thin{background:var(--att-bg);color:var(--att)}.mpill.loss{background:var(--fail-bg);color:var(--fail)}
 .code{font:12px/1.4 ui-monospace,Consolas,monospace;background:#F5F7F8;border:1px solid var(--line);border-radius:6px;padding:8px;max-height:140px;overflow:auto;white-space:pre}
 ol.steps-list{padding-left:22px;margin:6px 0}ol.steps-list li{margin:3px 0}
 @media (max-width:460px){.top{padding-left:12px;padding-right:12px}.top nav a{padding:8px 6px;font-size:.92rem}.brand{font-size:1.05rem;gap:8px}.brand span small{display:none}}
@@ -252,7 +256,7 @@ function compress(file,max=1280,q=0.72,type='image/jpeg'){return new Promise((re
 const DEFAULTS={business:'CEO AUTO',phone:'0705 055 474',email:'',location:'',mechanic:'Kennedy',currency:'KSh',prefix:'CEO',logo:'',sign:'',
   mpesaType:'till',mpesaNo:'',mpesaAcc:'',vat:false,kraPin:'',labourRate:'',intKm:5000,intMonths:3,
   terms:'Thank you for your business. Please check the car before you drive off and tell us about any concern straight away.',
-  remindTpl:'Hello {name}, this is {business}. Your {car} {reg} is due for {work} {when}. Reply here to book a time that suits you. {phone}',seq:0};
+  targetMargin:30,shopName:'CEO AUTO SHOP',shopWa:'',shopTagline:'Car accessories, parts and service in Nairobi',hashtags:'#CEOAUTO #CarAccessories #Nairobi #Kenya #CarParts',remindTpl:'Hello {name}, this is {business}. Your {car} {reg} is due for {work} {when}. Reply here to book a time that suits you. {phone}',seq:0};
 let settings={...DEFAULTS};
 (function loadSettings(){
   let saved=null;try{saved=JSON.parse(localStorage.getItem('cs-settings')||'null');}catch(e){}
@@ -676,6 +680,10 @@ function renderSettings(){
   <section class="panel"><h2>Reminders</h2><div class="grid">${sField('Default service interval (km)','intKm',{type:'number'})}${sField('Default service interval (months)','intMonths',{type:'number'})}</div>
     <div class="f" style="margin-top:12px"><label for="s_remindTpl">Reminder message</label><textarea id="s_remindTpl" rows="3" data-set="remindTpl">${esc(settings.remindTpl)}</textarea></div>
     <p class="hint">Use {name}, {car}, {reg}, {work}, {when}, {business} and {phone}; they fill in for each customer.</p></section>
+  <section class="panel"><h2>Online shop</h2>
+    <p class="hint" style="margin-top:0">Customers see only the photo, name, price and whether it is in stock. Supplier names and your buying prices never leave this phone and your Google Sheet. The shop works once phone sharing (below) is connected.</p>
+    <div class="grid">${sField('Shop name','shopName')}${sField('WhatsApp number for orders','shopWa',{type:'tel',ph:settings.phone})}${sField('Target profit margin (%)','targetMargin',{type:'number'})}${sField('Shop tagline','shopTagline')}${sField('Hashtags for posts','hashtags')}</div>
+    <div id="shopLinkBox" style="margin-top:10px">${shopLinkBoxHTML()}</div></section>
   <section class="panel"><h2>Invoice note</h2><div class="f"><label for="s_terms">Printed at the bottom of every quote, invoice and receipt</label><textarea id="s_terms" rows="3" data-set="terms">${esc(settings.terms)}</textarea></div></section>
   <section class="panel"><h2>Price book</h2><p class="hint" style="margin-top:0">${Object.keys(prices).length} remembered price${Object.keys(prices).length===1?'':'s'}. Prices are learned as you use them on jobs.</p>${Object.keys(prices).length?'<button type="button" class="btn-sm btn-del" data-clear-prices>Clear the price book</button>':''}</section>
   <section class="panel" id="syncPanel"><h2>Share jobs between phones</h2>
@@ -775,6 +783,10 @@ document.addEventListener('click',async e=>{
   if(d.logoDel!==undefined){settings.logo='';saveSettings();$('#logoBlock').innerHTML=logoBlock();return;}
   if(d.clearPrices!==undefined){if(confirm('Forget all remembered prices?')){prices={};savePrices();refreshDescs();renderSettings();}return;}
   if(d.syncNow!==undefined){syncNow(true);return;}
+  if(d.usePrice){const f=$('#x_price');if(f){f.value=d.usePrice;f.dispatchEvent(new Event('input',{bubbles:true}));}return;}
+  if(d.postPart){postPart(d.postPart,b);return;}
+  if(d.copyCaption){const x=await DB.get(d.copyCaption,'stock');if(x)toast(await copyText(captionFor(x))?'Caption copied':'Could not copy');return;}
+  if(d.copyShop!==undefined){toast(await copyText(shopLink())?'Shop link copied':'Could not copy');return;}
   if(d.copyScript!==undefined){toast(await copyText(GAS_SCRIPT)?'Script copied. Paste it into script.google.com.':'Could not copy');return;}
   if(d.install!==undefined&&deferredInstall){deferredInstall.prompt();deferredInstall=null;$('#installBox').innerHTML='';return;}
 });
@@ -782,7 +794,7 @@ app.addEventListener('input',e=>{
   const t=e.target;
   if(t.id==='search'){filterJobs(t.value);return;}
   if(t.id==='vsearch'){filterVehs(t.value);return;}
-  if(t.dataset.set){const k=t.dataset.set;settings[k]=t.value.trim?(k==='syncUrl'||k==='syncKey'?t.value.trim():t.value):t.value;saveSettings();if(k==='business')updateBrand();return;}
+  if(t.dataset.set){const k=t.dataset.set;settings[k]=t.value.trim?(k==='syncUrl'||k==='syncKey'?t.value.trim():t.value):t.value;saveSettings();if(k==='business')updateBrand();if(k==='syncUrl'||k==='syncKey'){const b=$('#shopLinkBox');if(b)b.innerHTML=shopLinkBoxHTML();setSyncText();}return;}
   if(!cur)return;
   if(t.dataset.path){
     const p=t.dataset.path;let v=t.value;if(t.classList.contains('upper'))v=v.toUpperCase();
@@ -837,9 +849,13 @@ async function applyStock(j){
   j.stockApplied=want;if(changed)await loadStock();
 }
 const PART_CATS=['Filters','Oils and fluids','Brakes','Engine','Electrical','Suspension and steering','Tyres and wheels','Body and lights','Accessories','Other'];
+function marginOf(x){const c=num(x.cost),p=num(x.price);if(!p||!c)return null;const prof=p-c;return {prof,pct:Math.round(prof/p*100),markup:Math.round(prof/c*100)};}
+function marginPill(x){const m=marginOf(x);if(!m)return '';const cl=m.pct<0?'loss':m.pct<Math.min(15,num(settings.targetMargin)||30)?'thin':'good';return `<span class="mpill ${cl}">${m.pct}% margin</span>`;}
+function suggestPrice(cost){const t=Math.min(90,Math.max(1,num(settings.targetMargin)||30));const c=num(cost);return c?Math.ceil(c/(1-t/100)/10)*10:0;}
+function photoUrl(x,w){return x.photo?`https://drive.google.com/thumbnail?id=${encodeURIComponent(x.photo)}&sz=w${w||800}`:'';}
 function partCard(x){const lv=stockLevel(x);
   return `<div class="card"><a class="card-link" href="#/part/${x.id}" style="grid-template-columns:1fr auto">
-    <span class="c-name">${esc(x.name||'Unnamed part')}</span><span class="c-right" style="grid-row:span 2"><span class="c-amt">${num(x.price)?money(x.price):''}</span><span class="qty ${lv==='ok'?'':lv}">${lv==='out'?'Out':num(x.qty)+' in stock'}</span></span>
+    <span class="c-name">${x.thumb?`<img class="thumb" src="${x.thumb}" alt="" style="width:28px;height:28px;vertical-align:-8px;margin-right:6px">`:''}${esc(x.name||'Unnamed part')}${x.shop?' <span class="pill blue">In shop</span>':''}</span><span class="c-right" style="grid-row:span 2"><span class="c-amt">${num(x.price)?money(x.price):''}</span><span class="qty ${lv==='ok'?'':lv}">${lv==='out'?'Out':num(x.qty)+' in stock'}</span>${marginPill(x)}</span>
     <span class="c-meta">${esc([x.partNo,x.cat,x.location].filter(Boolean).join(' · ')||'No details')}</span></a></div>`;}
 function supCard(x){return `<div class="card"><a class="card-link" href="#/supplier/${x.id}" style="grid-template-columns:1fr auto"><span class="c-name">${esc(x.name||'Supplier')}</span><span class="c-right" style="grid-row:span 2">${x.phone?`<span class="pill na">${esc(x.phone)}</span>`:''}</span><span class="c-meta">${esc([x.location,x.notes].filter(Boolean).join(' · ')||' ')}</span></a></div>`;}
 async function renderStock(tab){
@@ -853,9 +869,10 @@ async function renderStock(tab){
   }
   const list=stockList.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name)));
   const low=list.filter(x=>stockLevel(x)!=='ok');
-  const value=list.reduce((s,x)=>s+Math.max(0,num(x.qty))*num(x.cost),0);
+  const value=list.reduce((s,x)=>s+Math.max(0,num(x.qty))*num(x.cost),0);const potential=list.reduce((s,x)=>s+(num(x.cost)&&num(x.price)?Math.max(0,num(x.qty))*(num(x.price)-num(x.cost)):0),0);const inShop=list.filter(x=>x.shop).length;
   app.innerHTML=`<div class="home-head"><h1>Stock</h1><a class="btn" href="#/part/new">Add part</a></div>${tabs}
     <div class="stats"><div class="stat"><b>${list.length}</b><span>Parts</span></div><div class="stat"><b>${money(value)}</b><span>Stock value (cost)</span></div><div class="stat"><b class="${low.length?'neg':''}">${low.length}</b><span>Low or out</span></div></div>
+    <p class="hint" style="margin-top:-6px">Profit if everything sells: <b>${money(potential)}</b> · ${inShop} in the online shop${shopLink()?` · <a href="${esc(shopLink())}" target="_blank" rel="noopener">Open shop</a>`:''}</p>
     ${low.length?`<p class="banner"><b>Reorder:</b> ${low.slice(0,8).map(x=>esc(x.name)+' ('+num(x.qty)+')').join(', ')}${low.length>8?' and more':''}</p>`:''}
     ${list.length?`<input type="search" id="ssearch" placeholder="Search part name, number or category" aria-label="Search parts" style="margin-bottom:12px"><div class="list" id="partList">${list.map(partCard).join('')}</div>`
     :'<div class="empty-state"><p>Add the parts you keep in the garage. When a job that uses them is marked <b>Ready</b>, the stock goes down by itself.</p></div>'}`;
@@ -864,7 +881,14 @@ function filterParts(q){q=q.trim().toLowerCase();const el=$('#partList');if(!el)
 function inp(label,name,val,o={}){return `<div class="f"><label for="x_${name}">${label}</label><input id="x_${name}" name="${name}" type="${o.type||'text'}" value="${esc(val==null?'':val)}"${o.ph?` placeholder="${esc(o.ph)}"`:''}${o.im?` inputmode="${o.im}"`:''}${o.req?' required':''}${o.cls?` class="${o.cls}"`:''} autocomplete="off"></div>`;}
 function selx(label,name,list,val){return `<div class="f"><label for="x_${name}">${label}</label><select id="x_${name}" name="${name}">${opts(list,val)}</select></div>`;}
 function formData(form){const o={};new FormData(form).forEach((v,k)=>{o[k]=typeof v==='string'?v.trim():v;});return o;}
+let pendingPhoto=null;
+function marginBoxHTML(x){const m=marginOf(x);const sp=suggestPrice(x.cost);
+  return `<div class="mbox"><div><b class="${m&&m.prof<0?'neg':''}">${m?money(m.prof):'—'}</b><span>Profit per item</span></div><div><b class="${m&&m.pct<0?'neg':''}">${m?m.pct+'%':'—'}</b><span>Margin</span></div><div><b>${m?m.markup+'%':'—'}</b><span>Markup on cost</span></div></div>
+  ${sp?`<p class="sugg">For a ${num(settings.targetMargin)||30}% margin, sell at <b>${money(sp)}</b>. <button type="button" class="link-btn" data-use-price="${sp}" style="border:0;background:none;color:var(--blue);font-weight:700;text-decoration:underline;cursor:pointer">Use this price</button></p>`:''}`;}
+function partPhotoHTML(x){const src=(pendingPhoto&&pendingPhoto.thumb)||x.thumb||photoUrl(x,300);
+  return `${src?`<img class="pimg" src="${src}" alt="Product photo">`:''}<label class="btn-sm file-btn">${src?'Change photo':'Add photo'}<input type="file" accept="image/*" data-part-photo></label>${src?'<span class="hint" style="margin:0">Square photos on a plain background sell best.</span>':''}`;}
 async function renderPart(id){
+  pendingPhoto=null;
   const sups=await DB.all('suppliers');const x=id==='new'?{id:uid('p'),qty:'',min:'2',cat:'Other'}:await DB.get(id,'stock');
   if(!x){location.hash='#/stock';return;}
   const supOpts=[['','None']].concat(sups.map(s=>[s.id,s.name||'Supplier']));
@@ -874,9 +898,16 @@ async function renderPart(id){
       ${inp('Part name (as you write it on invoices)','name',x.name,{req:1,ph:'e.g. Oil filter Toyota 90915'})}${inp('Part number','partNo',x.partNo,{cls:'upper'})}
       ${selx('Category','cat',PART_CATS.map(c=>[c,c]),x.cat||'Other')}${inp('Shelf / location','location',x.location,{ph:'e.g. Rack B2'})}
       ${inp('Quantity in stock','qty',x.qty,{type:'number',im:'decimal'})}${inp('Reorder when at or below','min',x.min,{type:'number',im:'decimal'})}
-      ${inp('Buying price (cost each)','cost',x.cost,{type:'number',im:'numeric'})}${inp('Selling price each','price',x.price,{type:'number',im:'numeric'})}
-      ${selx('Usual supplier','supplierId',supOpts,x.supplierId||'')}</div>
-      <div class="btns" style="margin-top:14px"><button type="submit" class="btn">Save part</button>${id==='new'?'':`<button type="button" class="btn-sm btn-del" data-del-part="${x.id}">Delete part</button>`}</div></form>
+      ${selx('Supplier','supplierId',supOpts,x.supplierId||'')}${inp('Supplier\'s part name or code (optional)','supRef',x.supRef)}</div>
+      <h3>Price and profit <span class="hint" style="font:600 .8rem 'Barlow',sans-serif">(only you see this)</span></h3>
+      <div class="grid3">${inp('Supplier price (your cost)','cost',x.cost,{type:'number',im:'numeric'})}${inp('Your selling price','price',x.price,{type:'number',im:'numeric'})}${inp('Was price (optional, for offers)','was',x.was,{type:'number',im:'numeric'})}</div>
+      <div id="marginBox">${marginBoxHTML(x)}</div>
+      <h3>Online shop</h3>
+      <label class="check"><input type="checkbox" name="shop"${x.shop?' checked':''}> Show this in my online shop</label>
+      <div class="f" style="margin-top:8px"><label for="x_desc">Description for customers</label><textarea id="x_desc" name="desc" rows="3" placeholder="e.g. Genuine Toyota oil filter. Fits Fielder, Axio, Premio, Vitz (1NZ, 2NZ). Free fitting with a service.">${esc(x.desc||'')}</textarea></div>
+      <p class="lbl" style="margin-top:10px">Product photo</p>
+      <div class="logo-row" id="partPhoto">${partPhotoHTML(x)}</div>
+      <div class="btns" style="margin-top:14px"><button type="submit" class="btn">Save part</button>${id==='new'?'':`<button type="button" class="btn btn-wa" data-post-part="${x.id}">Post to Instagram or Facebook</button><button type="button" class="btn-sm" data-copy-caption="${x.id}">Copy caption</button><button type="button" class="btn-sm btn-del" data-del-part="${x.id}">Delete part</button>`}</div></form>
     ${id==='new'?'':`<form class="panel" id="receiveForm" data-id="${x.id}"><h2>Receive stock</h2><div class="grid3">
       ${inp('Quantity received','rqty','',{type:'number',im:'decimal',req:1})}${inp('Cost each','rcost',x.cost,{type:'number',im:'numeric'})}${selx('From supplier','rsup',supOpts,x.supplierId||'')}</div>
       <label class="check" style="margin-top:8px"><input type="checkbox" name="rexp" checked> Record the purchase as an expense</label>
@@ -933,8 +964,9 @@ document.addEventListener('submit',async e=>{
   const v=formData(f);
   if(f.id==='partForm'){
     const old=await DB.getRaw(f.dataset.id,'stock')||{id:f.dataset.id};
-    const x={...old,name:v.name,partNo:v.partNo.toUpperCase(),cat:v.cat,location:v.location,qty:v.qty===''?0:num(v.qty),min:num(v.min),cost:v.cost,price:v.price,supplierId:v.supplierId,updatedAt:Date.now()};
-    delete x.deleted;await DB.put(x,'stock');if(num(x.price))prices[priceKey(x.name)]={d:x.name,p:num(x.price),k:'part'};savePrices();
+    const x={...old,name:v.name,partNo:v.partNo.toUpperCase(),cat:v.cat,location:v.location,qty:v.qty===''?0:num(v.qty),min:num(v.min),cost:v.cost,price:v.price,was:v.was,supplierId:v.supplierId,supRef:v.supRef,shop:!!v.shop,desc:v.desc,updatedAt:Date.now()};
+    if(pendingPhoto){x.thumb=pendingPhoto.thumb;x.photoData=pendingPhoto.data;x.photo='';pendingPhoto=null;}
+    delete x.deleted;await DB.put(x,'stock');if(x.photoData&&!x.photo)uploadPhotos(true);if(num(x.price))prices[priceKey(x.name)]={d:x.name,p:num(x.price),k:'part'};savePrices();
     await loadStock();toast('Part saved');location.hash='#/stock';return;
   }
   if(f.id==='receiveForm'){
@@ -971,22 +1003,23 @@ function scheduleSync(){if(!syncOn())return;clearTimeout(syncTimer);syncTimer=se
 function syncStatusText(){if(!String(settings.syncUrl||'').trim())return 'Not connected. Jobs stay on this phone only.';if(!syncOn())return 'That link does not look like an Apps Script web app link.';
   return syncState.error?`Last sync failed: ${syncState.error}`:syncState.last?`Last synced ${new Date(syncState.last).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}.`:'Connected, not synced yet.';}
 function setSyncText(){const el=$('#syncText');if(el)el.textContent=syncStatusText();}
-function slim(n,o){if(n!=='jobs')return o;const c={...o};delete c.photos;delete c.custSign;return c;}
+function slim(n,o){if(n==='stock'){const c={...o};delete c.photoData;return c;}if(n!=='jobs')return o;const c={...o};delete c.photos;delete c.custSign;return c;}
 async function syncNow(manual){
   if(!syncOn()){if(manual)toast(String(settings.syncUrl||'').trim()?'That sync link is not an Apps Script web app link.':'Add the sync link and key first.');return;}
   if(!DB.db&&!DB.mem)return;
   if(syncing){syncAgain=true;return;}syncing=true;const el=$('#syncText');if(el&&manual)el.textContent='Syncing…';
   try{
-    await saveNow();
+    await saveNow();await uploadPhotos(false);
     const started=Date.now(),since=syncState.pushedAt||0,items=[];
     for(const n of STORES)(await DB.allRaw(n)).forEach(o=>{if((o.updatedAt||0)>since)items.push({store:n,id:o.id,updatedAt:o.updatedAt||0,data:slim(n,o)});});
-    const res=await fetch(String(settings.syncUrl).trim(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:settings.syncKey||'',device:settings.mechanic||'',since:syncState.rev||0,items})});
+    const res=await fetch(String(settings.syncUrl).trim(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:settings.syncKey||'',device:settings.mechanic||'',since:syncState.rev||0,items,shop:shopInfo()})});
     const out=await res.json();if(!out||!out.ok)throw new Error(out&&out.error||'no answer');
     let got=0,curChanged=false;
     for(const it of out.items||[]){
       if(!STORES.includes(it.store)||!it.id)continue;
       const local=await DB.getRaw(it.id,it.store);if(local&&(local.updatedAt||0)>=it.updatedAt)continue;
       const dta={...(it.data||{}),id:it.id,updatedAt:it.updatedAt};
+      if(it.store==='stock'&&local&&local.photoData&&!dta.deleted&&(dta.photo===local.photo||!dta.photo))dta.photoData=local.photoData;
       if(it.store==='jobs'&&local&&!dta.deleted){if(local.photos&&!dta.photos)dta.photos=local.photos;if(local.custSign&&!dta.custSign)dta.custSign=local.custSign;}
       await DB.put(dta,it.store,true);got++;if(cur&&it.store==='jobs'&&it.id===cur.id)curChanged=true;
     }
@@ -1022,6 +1055,8 @@ function doPost(e) {
   try {
     const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (String(req.key) !== KEY) return out_({ ok: false, error: 'Wrong key' });
+    if (req.action === 'photo') return out_(savePhoto_(req));
+    if (req.shop) PropertiesService.getScriptProperties().setProperty('SHOP', JSON.stringify(req.shop));
     const sh = sheet_(); const last = sh.getLastRow();
     const data = last > 1 ? sh.getRange(2, 1, last - 1, 6).getValues() : [];
     const idx = {}; data.forEach((r, i) => { idx[r[1] + ':' + r[0]] = i; });
@@ -1043,9 +1078,79 @@ function doPost(e) {
   finally { lock.releaseLock(); }
 }
 
-function doGet() { return out_({ ok: true, app: 'ceo-auto-service-sync' }); }
+function savePhoto_(req) {
+  const p = PropertiesService.getScriptProperties();
+  let folder = null; const fid = p.getProperty('PHOTO_FOLDER');
+  if (fid) { try { folder = DriveApp.getFolderById(fid); } catch (e) {} }
+  if (!folder) { folder = DriveApp.createFolder('CEO AUTO shop photos'); p.setProperty('PHOTO_FOLDER', folder.getId()); }
+  const blob = Utilities.newBlob(Utilities.base64Decode(String(req.data || '')), 'image/jpeg', String(req.name || 'product.jpg'));
+  const file = folder.createFile(blob);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return { ok: true, id: file.getId() };
+}
+
+// Public shop feed: only what customers may see. Supplier, cost and stock counts are never sent.
+function doGet(e) {
+  if (!(e && e.parameter && e.parameter.shop)) return out_({ ok: true, app: 'ceo-auto-service-sync' });
+  const cache = CacheService.getScriptCache(); const hit = cache.get('shop');
+  if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
+  const sh = sheet_(); const last = sh.getLastRow();
+  const data = last > 1 ? sh.getRange(2, 1, last - 1, 6).getValues() : [];
+  const products = [];
+  data.forEach(r => {
+    if (String(r[1]) !== 'stock') return;
+    let x; try { x = JSON.parse(r[5]); } catch (err) { return; }
+    if (!x || x.deleted || !x.shop || !x.name || !(Number(x.price) > 0)) return;
+    products.push({ id: String(r[0]), name: String(x.name), price: Number(x.price), was: Number(x.was) > Number(x.price) ? Number(x.was) : 0,
+      cat: String(x.cat || 'Other'), desc: String(x.desc || ''), photo: String(x.photo || ''), inStock: Number(x.qty) > 0 });
+  });
+  let shop = {}; try { shop = JSON.parse(PropertiesService.getScriptProperties().getProperty('SHOP') || '{}'); } catch (err) {}
+  const body = JSON.stringify({ ok: true, shop: shop, products: products, updated: Date.now() });
+  try { cache.put('shop', body, 60); } catch (err) {}
+  return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JSON);
+}
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 `;
+
+/* ---------- Online shop (admin side) ---------- */
+const SHOP_BASE='https://keneddiekihara.github.io/ceo-auto-shop/';
+function scriptId(){const m=String(settings.syncUrl||'').match(/\/macros\/s\/([^/]+)\/exec/);return m?m[1]:'';}
+function shopLink(){const id=scriptId();return id?`${SHOP_BASE}?s=${id}`:'';}
+function shopLinkBoxHTML(){const l=shopLink();return l?`<p class="lbl">Your shop link</p><p style="overflow-wrap:anywhere;margin:0 0 8px"><a href="${esc(l)}" target="_blank" rel="noopener">${esc(l)}</a></p><div class="btns"><button type="button" class="btn-sm" data-copy-shop>Copy shop link</button><a class="btn btn-wa" href="https://wa.me/?text=${encodeURIComponent('Shop at '+(settings.shopName||'CEO AUTO SHOP')+': '+l)}" target="_blank" rel="noopener">Share on WhatsApp</a></div>`:'<p class="hint" style="margin:0">Your shop link appears here after you connect phone sharing below.</p>';}
+function shopInfo(){return {business:settings.shopName||'CEO AUTO SHOP',phone:settings.phone||'',whatsapp:settings.shopWa||settings.phone||'',location:settings.location||'',tagline:settings.shopTagline||'',mpesaType:settings.mpesaType||'till',mpesaNo:settings.mpesaNo||'',mpesaAcc:settings.mpesaAcc||'',currency:settings.currency||'KSh'};}
+let uploading=false;
+async function uploadPhotos(loud){
+  if(!syncOn()||uploading)return;uploading=true;
+  try{for(const x of await DB.all('stock')){
+    if(!x.photoData||x.photo)continue;
+    try{const res=await fetch(String(settings.syncUrl).trim(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:settings.syncKey||'',action:'photo',name:(x.name||'product')+'.jpg',data:x.photoData.split(',')[1]})});
+      const out=await res.json();if(out&&out.ok&&out.id){const f=await DB.getRaw(x.id,'stock');if(f){f.photo=out.id;f.updatedAt=Date.now();await DB.put(f,'stock');}}else if(loud)toast('Photo saved on this phone. It goes online at the next sync.');}
+    catch(e){if(loud)toast('Photo saved on this phone. It goes online when you have internet.');}
+  }}finally{uploading=false;}
+}
+function captionFor(x){
+  const was=num(x.was)>num(x.price)?` (was ${money(x.was)})`:'';
+  return [`${x.name}`,x.desc?x.desc:'',`Price: ${money(x.price)}${was}`,num(x.qty)>0?'In stock now.':'Order now, delivered fast.',`Order on WhatsApp: ${settings.shopWa||settings.phone}`,shopLink()?`Shop online: ${shopLink()}`:'',`${settings.shopName||'CEO AUTO SHOP'}${settings.location?' · '+settings.location:''}`,'',settings.hashtags||''].filter((l,i,a)=>l!==''||a[i-1]!=='').join('\n').trim();
+}
+async function postPart(id,btn){
+  const x=await DB.get(id,'stock');if(!x)return;const text=captionFor(x);
+  let file=null;
+  if(x.photoData){const b=await (await fetch(x.photoData)).blob();file=new File([b],`${(x.name||'product').replace(/[^\p{L}\p{N} _-]/gu,'')}.jpg`,{type:'image/jpeg'});}
+  await copyText(text);
+  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],text,title:x.name});toast('Caption copied too. Paste it if the app does not show it.');}catch(e){if(e.name!=='AbortError')toast('Could not open sharing. The caption is copied.');}
+  }else if(file){saveFile(file);toast('Photo downloaded and caption copied. Post them from Instagram or Facebook.');}
+  else toast('Caption copied. Add a photo to the part to post it with a picture.');
+}
+app.addEventListener('input',e=>{
+  const f=e.target.closest('#partForm');if(!f||!['cost','price'].includes(e.target.name))return;
+  const box=$('#marginBox');if(box)box.innerHTML=marginBoxHTML({cost:f.cost.value,price:f.price.value});
+});
+app.addEventListener('change',async e=>{
+  const t=e.target;if(!t.hasAttribute('data-part-photo'))return;const file=t.files[0];if(!file)return;
+  try{pendingPhoto={thumb:await compress(file,240,0.7),data:await compress(file,1080,0.82)};}catch(err){toast('That photo could not be read. Use JPG or PNG.');return;}
+  const id=$('#partForm').dataset.id;const x=await DB.get(id,'stock')||{};$('#partPhoto').innerHTML=partPhotoHTML(x);toast('Photo ready. Tap Save part.');
+});
 
 /* ---------- Routing ---------- */
 async function route(){
