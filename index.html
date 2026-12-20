@@ -1097,6 +1097,7 @@ function savePhoto_(req) {
 
 // Public shop feed: only what customers may see. Supplier, cost and stock counts are never sent.
 function doGet(e) {
+  if (e && e.parameter && e.parameter.car) return out_(healthCard_(String(e.parameter.car)));
   if (!(e && e.parameter && e.parameter.shop)) return out_({ ok: true, app: 'ceo-auto-service-sync' });
   const cache = CacheService.getScriptCache(); const hit = cache.get('shop');
   if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
@@ -1115,6 +1116,16 @@ function doGet(e) {
   try { cache.put('shop', body, 60); } catch (err) {}
   return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JSON);
 }
+// Public vehicle health page (QR sticker): only the card the inspection app published.
+function healthCard_(id) {
+  if (!/^[a-z0-9]{6,20}$/.test(id)) return { ok: false };
+  const sh = sheet_(); const last = sh.getLastRow();
+  const data = last > 1 ? sh.getRange(2, 1, last - 1, 6).getValues() : [];
+  for (let k = 0; k < data.length; k++) { const r = data[k];
+    if (String(r[1]) === 'health' && String(r[0]) === id) { try { return { ok: true, car: JSON.parse(r[5]) }; } catch (err) { return { ok: false }; } } }
+  return { ok: false };
+}
+
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 `;
 
