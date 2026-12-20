@@ -41,6 +41,8 @@ button,input,select,textarea{font:inherit;color:inherit}
   main{padding-bottom:120px}
   body #toast{bottom:calc(76px + env(safe-area-inset-bottom))}
 }
+.oline{display:grid;grid-template-columns:1fr 64px 110px 40px;gap:6px;align-items:center;background:#fff;border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:8px;padding:8px;margin-bottom:6px}
+@media(max-width:560px){.oline{grid-template-columns:1fr 1fr 40px}.oline .d{grid-column:1/3}.oline .x{grid-column:3;grid-row:1}}
 .tabs{display:flex;gap:6px;margin-bottom:12px}
 .tabs a{flex:1;text-align:center;min-height:42px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink-2);font-weight:600;text-decoration:none}
 .tabs a[aria-current="page"]{background:var(--ink);color:#fff;border-color:var(--ink)}
@@ -124,7 +126,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--ink)}
 .line.k-labour{border-left-color:var(--hi)}.line.k-other{border-left-color:var(--na)}
 .line select,.line input{min-height:40px;padding:6px 8px}
 .line .amt{text-align:right;font-weight:700;white-space:nowrap}
-.line .x{width:40px;height:40px;border:1.5px solid var(--line);border-radius:8px;background:#fff;color:var(--fail);font-weight:700;cursor:pointer}
+.line .x,.oline .x{width:40px;height:40px;border:1.5px solid var(--line);border-radius:8px;background:#fff;color:var(--fail);font-weight:700;cursor:pointer}
 .line-hd{display:grid;grid-template-columns:96px 1fr 64px 110px 92px 40px;gap:6px;font-size:.78rem;color:var(--muted);font-weight:600;padding:0 9px 0 13px}
 .line-hd span:nth-child(5){text-align:right}
 @media (max-width:640px){
@@ -307,9 +309,9 @@ const PACKAGES=[
 ];
 
 /* ---------- Storage (IndexedDB with in-memory fallback). Deletes leave a marker so other phones learn about them. ---------- */
-const STORES=['jobs','stock','suppliers','expenses'];
+const STORES=['jobs','stock','suppliers','expenses','orders'];
 const DB={db:null,mem:null,
-  open(){return new Promise(res=>{try{const r=indexedDB.open('car-service',2);r.onupgradeneeded=()=>{STORES.forEach(n=>{if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n,{keyPath:'id'});});};r.onsuccess=()=>{this.db=r.result;res(true);};r.onerror=()=>{this.fallback();res(false);};r.onblocked=()=>{};}catch(e){this.fallback();res(false);}});},
+  open(){return new Promise(res=>{try{const r=indexedDB.open('car-service',3);r.onupgradeneeded=()=>{STORES.forEach(n=>{if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n,{keyPath:'id'});});};r.onsuccess=()=>{this.db=r.result;res(true);};r.onerror=()=>{this.fallback();res(false);};r.onblocked=()=>{};}catch(e){this.fallback();res(false);}});},
   fallback(){this.mem={};STORES.forEach(n=>this.mem[n]=new Map());},
   store(n,m){return this.db.transaction(n,m).objectStore(n);},
   wrap(q){return new Promise((res,rej)=>{q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});},
@@ -686,6 +688,7 @@ function renderSettings(){
   <section class="panel"><h2>Online shop</h2>
     <p class="hint" style="margin-top:0">Customers see only the photo, name, price and whether it is in stock. Supplier names and your buying prices never leave this phone and your Google Sheet. The shop works once phone sharing (below) is connected.</p>
     <div class="grid">${sField('Shop name','shopName')}${sField('WhatsApp number for orders','shopWa',{type:'tel',ph:settings.phone})}${sField('Target profit margin (%)','targetMargin',{type:'number'})}${sField('Shop tagline','shopTagline')}${sField('Hashtags for posts','hashtags')}</div>
+    <div class="f" style="margin-top:12px"><label for="s_deliveryZones">Delivery areas and fees (one per line)</label><textarea id="s_deliveryZones" rows="5" data-set="deliveryZones" placeholder="Pick up at our shop=0&#10;Nairobi CBD=200&#10;Westlands, Kilimani=300&#10;Outside Nairobi (courier)=600">${esc(settings.deliveryZones||'')}</textarea></div><p class="hint">Write each area, then = and the fee. Customers pick one in the shop cart. Leave empty to agree delivery on WhatsApp.</p>
     <div id="shopLinkBox" style="margin-top:10px">${shopLinkBoxHTML()}</div></section>
   <section class="panel"><h2>Invoice note</h2><div class="f"><label for="s_terms">Printed at the bottom of every quote, invoice and receipt</label><textarea id="s_terms" rows="3" data-set="terms">${esc(settings.terms)}</textarea></div></section>
   <section class="panel"><h2>Price book</h2><p class="hint" style="margin-top:0">${Object.keys(prices).length} remembered price${Object.keys(prices).length===1?'':'s'}. Prices are learned as you use them on jobs.</p>${Object.keys(prices).length?'<button type="button" class="btn-sm btn-del" data-clear-prices>Clear the price book</button>':''}</section>
@@ -707,11 +710,11 @@ function renderSettings(){
 }
 
 /* ---------- Backup ---------- */
-async function backup(){const list=await DB.all();const {syncKey,...safe}=settings;download(`ceo-auto-service-backup-${isoDate(new Date())}.json`,JSON.stringify({app:'ceo-auto-service',version:2,exported:new Date().toISOString(),settings:safe,prices,jobs:list,stock:await DB.all('stock'),suppliers:await DB.all('suppliers'),expenses:await DB.all('expenses')}),'application/json');toast(`Backup downloaded: ${list.length} job${list.length===1?'':'s'}`);}
+async function backup(){const list=await DB.all();const {syncKey,...safe}=settings;download(`ceo-auto-service-backup-${isoDate(new Date())}.json`,JSON.stringify({app:'ceo-auto-service',version:2,exported:new Date().toISOString(),settings:safe,prices,jobs:list,stock:await DB.all('stock'),suppliers:await DB.all('suppliers'),expenses:await DB.all('expenses'),orders:await DB.all('orders')}),'application/json');toast(`Backup downloaded: ${list.length} job${list.length===1?'':'s'}`);}
 async function restore(file){
   try{const data=JSON.parse(await file.text());const list=Array.isArray(data)?data:Array.isArray(data.jobs)?data.jobs:null;if(!list)throw new Error('format');
     let n=0;for(const j of list){if(j&&j.id&&j.lines){await DB.put(migrate(j));n++;}}
-    for(const st of ['stock','suppliers','expenses']){if(Array.isArray(data[st]))for(const o of data[st]){if(o&&o.id)await DB.put(o,st);}}
+    for(const st of ['stock','suppliers','expenses','orders']){if(Array.isArray(data[st]))for(const o of data[st]){if(o&&o.id)await DB.put(o,st);}}
     if(data.prices&&typeof data.prices==='object'){prices={...data.prices,...prices};savePrices();refreshDescs();}
     if(data.settings&&data.settings.seq>(settings.seq||0)){settings.seq=data.settings.seq;saveSettings();}
     toast(`Restored ${n} job${n===1?'':'s'}`);renderHome();
@@ -907,6 +910,8 @@ async function renderPart(id){
       <div id="marginBox">${marginBoxHTML(x)}</div>
       <h3>Online shop</h3>
       <label class="check"><input type="checkbox" name="shop"${x.shop?' checked':''}> Show this in my online shop</label>
+      <label class="check"><input type="checkbox" name="featured"${x.featured?' checked':''}> Feature it at the top of the shop</label>
+      <div class="f" style="margin-top:8px"><label for="x_fits">Fits which cars</label><input id="x_fits" name="fits" type="text" value="${esc(x.fits||'')}" placeholder="e.g. Toyota Fielder, Axio, Premio. Leave blank if it fits all cars"></div>
       <div class="f" style="margin-top:8px"><label for="x_desc">Description for customers</label><textarea id="x_desc" name="desc" rows="3" placeholder="e.g. Genuine Toyota oil filter. Fits Fielder, Axio, Premio, Vitz (1NZ, 2NZ). Free fitting with a service.">${esc(x.desc||'')}</textarea></div>
       <p class="lbl" style="margin-top:10px">Product photo</p>
       <div class="logo-row" id="partPhoto">${partPhotoHTML(x)}</div>
@@ -937,7 +942,8 @@ function prevMonth(m,k){const d=new Date(m+'-01T00:00:00');d.setMonth(d.getMonth
 async function renderMoney(month){
   const now=new Date();const m=/^\d{4}-\d{2}$/.test(month||'')?month:`${now.getFullYear()}-${pad(now.getMonth()+1)}`;
   const jobs=await DB.all(),exps=await DB.all('expenses'),sups=await DB.all('suppliers');
-  const inOf=mm=>jobs.filter(j=>payMonth(j)===mm).reduce((s,j)=>s+paidIn(j),0);
+  const orders=await DB.all('orders');
+  const inOf=mm=>jobs.filter(j=>payMonth(j)===mm).reduce((s,j)=>s+paidIn(j),0)+orders.filter(o=>orderPaid(o)&&String(o.payDate||o.date||'').slice(0,7)===mm).reduce((s,o)=>s+orderTotal(o),0);
   const outOf=mm=>exps.filter(e=>String(e.date||'').slice(0,7)===mm).reduce((s,e)=>s+num(e.amount),0);
   const mIn=inOf(m),mOut=outOf(m),profit=mIn-mOut;
   const owed=jobs.filter(j=>j.status!=='quote').reduce((s,j)=>s+totals(j).balance,0);
@@ -947,8 +953,9 @@ async function renderMoney(month){
   const months=[0,1,2,3,4,5].map(k=>prevMonth(m,k));
   const supName=id=>{const s=sups.find(x=>x.id===id);return s?s.name:'';};
   app.innerHTML=`<div class="home-head"><h1>Money</h1><input type="month" id="monthPick" value="${m}" aria-label="Month" style="width:auto"></div>
+    <nav class="tabs"><a href="#/money" aria-current="page">Overview</a><a href="#/orders">Shop orders</a></nav>
     <div class="stats"><div class="stat"><b class="pos">${money(mIn)}</b><span>Money in</span></div><div class="stat"><b class="neg">${money(mOut)}</b><span>Money out</span></div><div class="stat"><b class="${profit<0?'neg':''}">${money(profit)}</b><span>Profit, ${esc(monthLabel(m).split(' ')[0])}</span></div></div>
-    <p class="hint" style="margin-top:-6px">Money in counts payments recorded on jobs. ${owed?`Customers still owe ${money(owed)}.`:''}</p>
+    <p class="hint" style="margin-top:-6px">Money in counts payments on jobs and paid shop orders. ${owed?`Customers still owe ${money(owed)}.`:''}</p>
     <form class="panel" id="expForm"><h2>Add an expense</h2><div class="grid">
       ${inp('Date','date',isoDate(new Date()),{type:'date'})}${selx('Category','cat',EXP_CATS.map(c=>[c,c]),'Parts and stock')}
       ${inp('What for','desc','',{ph:'e.g. Brake pads for KDA 123A',req:1})}${inp('Amount','amount','',{type:'number',im:'numeric',req:1})}
@@ -967,7 +974,7 @@ document.addEventListener('submit',async e=>{
   const v=formData(f);
   if(f.id==='partForm'){
     const old=await DB.getRaw(f.dataset.id,'stock')||{id:f.dataset.id};
-    const x={...old,name:v.name,partNo:v.partNo.toUpperCase(),cat:v.cat,location:v.location,qty:v.qty===''?0:num(v.qty),min:num(v.min),cost:v.cost,price:v.price,was:v.was,supplierId:v.supplierId,supRef:v.supRef,shop:!!v.shop,desc:v.desc,updatedAt:Date.now()};
+    const x={...old,name:v.name,partNo:v.partNo.toUpperCase(),cat:v.cat,location:v.location,qty:v.qty===''?0:num(v.qty),min:num(v.min),cost:v.cost,price:v.price,was:v.was,supplierId:v.supplierId,supRef:v.supRef,shop:!!v.shop,featured:!!v.featured,fits:v.fits,desc:v.desc,updatedAt:Date.now()};
     if(pendingPhoto){x.thumb=pendingPhoto.thumb;x.photoData=pendingPhoto.data;x.photo='';pendingPhoto=null;}
     delete x.deleted;await DB.put(x,'stock');if(x.photoData&&!x.photo)uploadPhotos(true);if(num(x.price))prices[priceKey(x.name)]={d:x.name,p:num(x.price),k:'part'};savePrices();
     await loadStock();toast('Part saved');location.hash='#/stock';return;
@@ -1039,7 +1046,7 @@ async function afterSync(curChanged){
   await loadStock();
   const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.closest('#app'))return;
   if(cur){if(curChanged&&!pending){const f=await DB.get(cur.id);if(f){cur=migrate(f);all=await DB.all();renderJob();}else{cur=null;location.hash='#/';}}return;}
-  const h=location.hash.replace(/^#\/?/,'');if(h===''||h.startsWith('customers')||h.startsWith('stock')||h.startsWith('suppliers')||h.startsWith('money')||h.startsWith('v/'))route();
+  const h=location.hash.replace(/^#\/?/,'');if(h===''||h.startsWith('customers')||h.startsWith('stock')||h.startsWith('suppliers')||h.startsWith('money')||h==='orders'||h.startsWith('v/'))route();
 }
 const GAS_SCRIPT=`// CEO AUTO Service: sync between phones. Paste into script.google.com
 const KEY = 'change-me'; // change this to your own secret word, then use the same word in the app
@@ -1109,7 +1116,8 @@ function doGet(e) {
     let x; try { x = JSON.parse(r[5]); } catch (err) { return; }
     if (!x || x.deleted || !x.shop || !x.name || !(Number(x.price) > 0)) return;
     products.push({ id: String(r[0]), name: String(x.name), price: Number(x.price), was: Number(x.was) > Number(x.price) ? Number(x.was) : 0,
-      cat: String(x.cat || 'Other'), desc: String(x.desc || ''), photo: String(x.photo || ''), inStock: Number(x.qty) > 0 });
+      cat: String(x.cat || 'Other'), desc: String(x.desc || ''), photo: String(x.photo || ''), inStock: Number(x.qty) > 0,
+      fits: String(x.fits || ''), featured: !!x.featured });
   });
   let shop = {}; try { shop = JSON.parse(PropertiesService.getScriptProperties().getProperty('SHOP') || '{}'); } catch (err) {}
   const body = JSON.stringify({ ok: true, shop: shop, products: products, updated: Date.now() });
@@ -1134,7 +1142,7 @@ const SHOP_BASE='https://keneddiekihara.github.io/ceo-auto-shop/';
 function scriptId(){const m=cleanSyncUrl(settings.syncUrl).match(/\/macros\/s\/([^/]+)\/exec/);return m?m[1]:'';}
 function shopLink(){const id=scriptId();return id?`${SHOP_BASE}?s=${id}`:'';}
 function shopLinkBoxHTML(){const l=shopLink();return l?`<p class="lbl">Your shop link</p><p style="overflow-wrap:anywhere;margin:0 0 8px"><a href="${esc(l)}" target="_blank" rel="noopener">${esc(l)}</a></p><div class="btns"><button type="button" class="btn-sm" data-copy-shop>Copy shop link</button><a class="btn btn-wa" href="https://wa.me/?text=${encodeURIComponent('Shop at '+(settings.shopName||'CEO AUTO SHOP')+': '+l)}" target="_blank" rel="noopener">Share on WhatsApp</a></div>`:'<p class="hint" style="margin:0">Your shop link appears here after you connect phone sharing below.</p>';}
-function shopInfo(){return {business:settings.shopName||'CEO AUTO SHOP',phone:settings.phone||'',whatsapp:settings.shopWa||settings.phone||'',location:settings.location||'',tagline:settings.shopTagline||'',mpesaType:settings.mpesaType||'till',mpesaNo:settings.mpesaNo||'',mpesaAcc:settings.mpesaAcc||'',currency:settings.currency||'KSh'};}
+function shopInfo(){return {business:settings.shopName||'CEO AUTO SHOP',phone:settings.phone||'',whatsapp:settings.shopWa||settings.phone||'',location:settings.location||'',tagline:settings.shopTagline||'',mpesaType:settings.mpesaType||'till',mpesaNo:settings.mpesaNo||'',mpesaAcc:settings.mpesaAcc||'',currency:settings.currency||'KSh',delivery:deliveryZones()};}
 let uploading=false;
 async function uploadPhotos(loud){
   if(!syncOn()||uploading)return;uploading=true;
@@ -1169,6 +1177,94 @@ app.addEventListener('change',async e=>{
   const id=$('#partForm').dataset.id;const x=await DB.get(id,'stock')||{};$('#partPhoto').innerHTML=partPhotoHTML(x);toast('Photo ready. Tap Save part.');
 });
 
+/* ---------- Shop orders ---------- */
+const ORDER_STATUS=[['new','New'],['confirmed','Confirmed'],['paid','Paid'],['delivered','Delivered'],['cancelled','Cancelled']];
+const ORDER_PILL={new:'blue',confirmed:'att',paid:'ok',delivered:'ok',cancelled:'na'};
+function deliveryZones(){return String(settings.deliveryZones||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(.*?)\s*[=:]\s*([\d,]+)\s*$/);return m?{name:m[1].trim(),fee:num(m[2])}:{name:l,fee:0};}).filter(z=>z.name);}
+function orderTotal(o){return (o.lines||[]).reduce((s,l)=>s+num(l.qty||1)*num(l.price),0)+num(o.deliveryFee);}
+function orderPaid(o){return o.status==='paid'||o.status==='delivered';}
+async function applyOrderStock(o){
+  const want={};if(!o.deleted&&orderPaid(o))(o.lines||[]).forEach(l=>{if(l.stockId)want[l.stockId]=(want[l.stockId]||0)+num(l.qty||1);});
+  const had=o.stockApplied||{};let changed=false;
+  for(const id of new Set([...Object.keys(want),...Object.keys(had)])){const diff=(want[id]||0)-(had[id]||0);if(!diff)continue;
+    const x=await DB.get(id,'stock');if(!x)continue;x.qty=Math.round((num(x.qty)-diff)*100)/100;x.updatedAt=Date.now();await DB.put(x,'stock');changed=true;}
+  o.stockApplied=want;if(changed)await loadStock();
+}
+function parseOrderText(t){
+  const o={lines:[]};const txt=String(t||'');
+  txt.split('\n').forEach(raw=>{const l=raw.trim();
+    let m=l.match(/^[•\-*]\s*(\d+)\s*[×x]\s*(.+?):\s*[A-Za-z]*\.?\s*([\d,]+)/);
+    if(m){const q=num(m[1]);o.lines.push({desc:m[2].trim(),qty:q,price:q?Math.round(num(m[3])/q):num(m[3])});return;}
+    m=l.match(/^Name:\s*(.+)$/i);if(m){o.customer=m[1].trim();return;}
+    m=l.match(/^Delivery(?:\s*\/\s*pick-up)?:\s*(.+?)(?:\s*\(([A-Za-z]*\.?\s*[\d,]+)\))?$/i);if(m){o.delivery=m[1].trim();if(m[2])o.deliveryFee=num(m[2].replace(/[^\d,]/g,''));return;}
+    m=l.match(/^Note:\s*(.+)$/i);if(m){o.note=m[1].trim();return;}
+  });
+  if(!o.lines.length){const m=txt.match(/would like\s+(?:(\d+)\s*[×x]\s*)?(.+?)\s*\(([A-Za-z]*\.?\s*[\d,]+)/i);if(m)o.lines.push({desc:m[2].trim(),qty:num(m[1])||1,price:num(m[3].replace(/[^\d,]/g,''))});}
+  o.lines.forEach(l=>{const s=stockByName(l.desc);if(s){l.stockId=s.id;l.desc=s.name;}});
+  return o;
+}
+function orderRow(l,n){return `<div class="oline" data-oline="${n}">
+  <input class="d" type="text" name="od_${n}" value="${esc(l.desc||'')}" list="descs" placeholder="Item" aria-label="Item">
+  <input class="q" type="number" inputmode="decimal" name="oq_${n}" value="${esc(l.qty==null?1:l.qty)}" aria-label="Quantity">
+  <input class="p" type="number" inputmode="numeric" name="op_${n}" value="${esc(l.price||'')}" placeholder="Price each" aria-label="Price each">
+  <button type="button" class="x" data-del-oline="${n}" aria-label="Remove item">×</button></div>`;}
+async function renderOrders(){
+  const list=(await DB.all('orders')).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||b.updatedAt-a.updatedAt);
+  const open=list.filter(o=>o.status==='new'||o.status==='confirmed');
+  app.innerHTML=`<div class="home-head"><h1>Money</h1><a class="btn" href="#/order/new">New order</a></div>
+    <nav class="tabs"><a href="#/money">Overview</a><a href="#/orders" aria-current="page">Shop orders</a></nav>
+    <p class="hint" style="margin-top:0">${open.length} open order${open.length===1?'':'s'}. When an order is Paid or Delivered, its items come off stock and its money counts in the month it was paid.</p>
+    ${list.length?`<div class="list">${list.map(o=>`<div class="card"><a class="card-link" href="#/order/${o.id}" style="grid-template-columns:1fr auto"><span class="c-name">${esc(o.customer||'Customer')}${o.phone?' · '+esc(o.phone):''}</span>
+      <span class="c-right" style="grid-row:span 2"><span class="c-amt">${money(orderTotal(o))}</span><span class="pill ${ORDER_PILL[o.status]||'na'}">${esc((ORDER_STATUS.find(s=>s[0]===o.status)||['','New'])[1])}</span></span>
+      <span class="c-meta">${esc([fmtDate(o.date),(o.lines||[]).map(l=>`${num(l.qty||1)} × ${l.desc}`).join(', '),o.delivery].filter(Boolean).join(' · '))}</span></a></div>`).join('')}</div>`
+    :'<div class="empty-state"><p>When a customer orders on WhatsApp, tap <b>New order</b> and paste their message. The items, name and delivery fill in by themselves.</p></div>'}`;
+}
+let orderLines=[];
+async function renderOrder(id){
+  const o=id==='new'?{id:uid('o'),date:isoDate(new Date()),status:'new',lines:[],payMethod:'mpesa'}:await DB.get(id,'orders');
+  if(!o){location.hash='#/orders';return;}
+  orderLines=(o.lines||[]).map(l=>({...l}));if(!orderLines.length)orderLines.push({desc:'',qty:1,price:''});
+  const zones=deliveryZones();
+  app.innerHTML=`<p><a href="#/orders">← Shop orders</a></p><h1>${id==='new'?'New order':'Order'}</h1>
+    ${id==='new'?`<section class="panel"><h2>Paste the WhatsApp order</h2><textarea id="pasteBox" rows="5" placeholder="Paste the customer's order message here"></textarea><button type="button" class="btn-sm" data-parse-order style="margin-top:8px">Fill from message</button></section>`:''}
+    <form class="panel" id="orderForm" data-id="${o.id}"><div class="grid">
+      ${inp('Customer name','customer',o.customer,{req:1})}${inp('Phone (WhatsApp)','phone',o.phone,{type:'tel'})}
+      ${inp('Order date','date',o.date,{type:'date'})}${selx('Status','status',ORDER_STATUS,o.status||'new')}</div>
+      <h3>Items</h3><div class="lines" id="olines">${orderLines.map(orderRow).join('')}</div>
+      <p style="margin-top:8px"><button type="button" class="btn-sm" data-add-oline>+ Item</button></p>
+      <div class="grid" style="margin-top:10px">
+        <div class="f"><label for="x_delivery">Delivery</label><input id="x_delivery" name="delivery" type="text" list="zones" value="${esc(o.delivery||'')}" placeholder="e.g. Kilimani, or pick up"></div>
+        ${inp('Delivery fee','deliveryFee',o.deliveryFee,{type:'number',im:'numeric'})}</div>
+      <datalist id="zones">${zones.map(z=>`<option value="${esc(z.name)}">`).join('')}</datalist>
+      <p class="total" style="font-weight:700;margin-top:10px">Total: <span id="oTotal">${money(orderTotal({...o,lines:orderLines}))}</span></p>
+      <div class="grid">${selx('Paid by','payMethod',METHODS,o.payMethod||'mpesa')}${inp('M-Pesa or bank code','payCode',o.payCode,{cls:'upper'})}${inp('Date paid','payDate',o.payDate,{type:'date'})}${inp('Note','note',o.note)}</div>
+      <div class="btns" style="margin-top:14px"><button type="submit" class="btn">Save order</button>${o.phone?`<a class="btn btn-wa" href="${esc(waLink(o.phone,`Hello ${(o.customer||'').split(' ')[0]}, thank you for your order from ${settings.shopName||'CEO AUTO SHOP'}. Total ${money(orderTotal(o))}${o.deliveryFee?' including delivery':''}. Pay by ${mpesaShopText()}, then send us the M-Pesa message.`))}" target="_blank" rel="noopener">Send payment details</a>`:''}${id==='new'?'':`<button type="button" class="btn-sm btn-del" data-del-order="${o.id}">Delete</button>`}</div></form>`;
+}
+function mpesaShopText(){const no=String(settings.mpesaNo||'').trim();return settings.mpesaType==='pochi'?`M-Pesa Pochi la Biashara ${no}`:settings.mpesaType==='paybill'?`M-Pesa Paybill ${no}${settings.mpesaAcc?', account '+settings.mpesaAcc:''}`:`M-Pesa Till ${no}`;}
+function readOrderLines(){const f=$('#orderForm');return orderLines.map((l,n)=>{const d=f.elements['od_'+n];if(!d)return null;const desc=d.value.trim();const s=stockByName(desc);return {desc,qty:num(f.elements['oq_'+n].value)||1,price:f.elements['op_'+n].value,stockId:s?s.id:undefined};}).filter(l=>l&&l.desc);}
+function refreshOrderTotal(){const f=$('#orderForm');if(!f)return;const t=$('#oTotal');if(t)t.textContent=money(orderTotal({lines:readOrderLines(),deliveryFee:f.elements.deliveryFee.value}));}
+document.addEventListener('submit',async e=>{
+  const f=e.target;if(f.id!=='orderForm')return;e.preventDefault();
+  const v=formData(f);const old=await DB.getRaw(f.dataset.id,'orders')||{id:f.dataset.id};
+  const o={...old,customer:v.customer,phone:v.phone,date:v.date||isoDate(new Date()),status:v.status,lines:readOrderLines(),delivery:v.delivery,deliveryFee:v.deliveryFee,payMethod:v.payMethod,payCode:String(v.payCode||'').toUpperCase(),payDate:v.payDate||(orderPaid({status:v.status})?isoDate(new Date()):''),note:v.note,updatedAt:Date.now()};
+  delete o.deleted;await applyOrderStock(o);await DB.put(o,'orders');toast('Order saved');location.hash='#/orders';
+});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.parseOrder!==undefined){const p=parseOrderText($('#pasteBox').value);if(!p.lines.length&&!p.customer){toast('Could not read that message. Fill the order by hand.');return;}
+    const f=$('#orderForm');if(p.customer)f.elements.customer.value=p.customer;if(p.delivery)f.elements.delivery.value=p.delivery;
+    const z=deliveryZones().find(z=>p.delivery&&z.name.toLowerCase()===p.delivery.toLowerCase());if(p.deliveryFee!=null)f.elements.deliveryFee.value=p.deliveryFee;else if(z)f.elements.deliveryFee.value=z.fee;
+    if(p.note)f.elements.note.value=p.note;if(p.lines.length){orderLines=p.lines;$('#olines').innerHTML=orderLines.map(orderRow).join('');}
+    refreshOrderTotal();toast(`Filled ${p.lines.length} item${p.lines.length===1?'':'s'}. Add the phone number and check the prices.`);return;}
+  if(d.addOline!==undefined){orderLines=readOrderLines().concat([{desc:'',qty:1,price:''}]);$('#olines').innerHTML=orderLines.map(orderRow).join('');return;}
+  if(d.delOline!=null){const cur2=readOrderLines();orderLines=orderLines.map((l,n)=>n).filter(n=>n!==+d.delOline).map(n=>({desc:$('#orderForm').elements['od_'+n].value,qty:$('#orderForm').elements['oq_'+n].value,price:$('#orderForm').elements['op_'+n].value}));if(!orderLines.length)orderLines=[{desc:'',qty:1,price:''}];$('#olines').innerHTML=orderLines.map(orderRow).join('');refreshOrderTotal();return;}
+  if(d.delOrder){if(confirm('Delete this order? Any stock it took is put back.')){const o=await DB.get(d.delOrder,'orders');if(o){o.lines=[];await applyOrderStock(o);}await DB.del(d.delOrder,'orders');location.hash='#/orders';}return;}
+});
+app.addEventListener('input',e=>{const t=e.target;if(!t.closest||!t.closest('#orderForm'))return;
+  if(/^od_\d+$/.test(t.name)){const s=stockByName(t.value);const n=t.name.slice(3);const p=$('#orderForm').elements['op_'+n];if(s&&p&&!num(p.value)&&num(s.price))p.value=s.price;}
+  if(t.name==='delivery'){const z=deliveryZones().find(z=>z.name.toLowerCase()===t.value.trim().toLowerCase());if(z)$('#orderForm').elements.deliveryFee.value=z.fee;}
+  refreshOrderTotal();});
+
 /* ---------- Routing ---------- */
 async function route(){
   const parts=location.hash.replace(/^#\/?/,'').split('/');
@@ -1185,6 +1281,8 @@ async function route(){
   else if(parts[0]==='suppliers'||(parts[0]==='stock'&&parts[1]==='suppliers')){cur=null;$('[data-nav="suppliers"]').setAttribute('aria-current','page');await renderStock('suppliers');}
   else if(parts[0]==='part'&&parts[1]){cur=null;$('[data-nav="stock"]').setAttribute('aria-current','page');await renderPart(parts[1]);}
   else if(parts[0]==='supplier'&&parts[1]){cur=null;$('[data-nav="suppliers"]').setAttribute('aria-current','page');await renderSupplier(parts[1]);}
+  else if(parts[0]==='orders'){cur=null;$('[data-nav="money"]').setAttribute('aria-current','page');await renderOrders();}
+  else if(parts[0]==='order'&&parts[1]){cur=null;$('[data-nav="money"]').setAttribute('aria-current','page');await renderOrder(parts[1]);}
   else if(parts[0]==='money'){cur=null;$('[data-nav="money"]').setAttribute('aria-current','page');await renderMoney(parts[1]);}
   else if(parts[0]==='settings'){cur=null;$('[data-nav="settings"]').setAttribute('aria-current','page');renderSettings();}
   else{cur=null;$('[data-nav="home"]').setAttribute('aria-current','page');await renderHome();}
