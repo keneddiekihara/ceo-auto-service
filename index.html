@@ -209,6 +209,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--ink)}
 .d-head{background:#1D2731;color:#fff;border-bottom:6px solid #F2B705;border-radius:12px 12px 0 0;padding:20px 22px;margin-bottom:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .d-head p{color:#D5DCE2}.d-head .d-biz{color:#fff;font-size:1.8rem}.d-head .d-title{color:#F2B705;font-size:2.1rem}
 .d-logo{background:#fff;border-radius:8px;padding:5px}
+.d-brand{display:flex;align-items:center;gap:12px;margin-bottom:8px}.d-brand svg{flex:none}.d-head .d-brand .d-biz{font-size:2.3rem;line-height:1;margin:0;white-space:nowrap}.d-brand span{color:#F2B705}
 .d-sum{display:flex;background:#F3F5F7;border-radius:0 0 12px 12px;margin-bottom:18px}
 .d-sum div{flex:1;padding:12px 22px;border-left:1px solid #DDE3E8}.d-sum div:first-child{border-left:0}
 .d-sum span{display:block;font-size:.82rem;font-weight:600;color:#5B6873}.d-sum b{font:700 1.45rem/1.2 'Barlow Condensed',sans-serif;white-space:nowrap}
@@ -671,12 +672,14 @@ function mpesaText(){
   if(settings.mpesaType==='pochi')return `M-Pesa Pochi la Biashara ${no} (Lipa na M-PESA → Pochi la Biashara)`;
   return settings.mpesaType==='paybill'?`M-Pesa Paybill ${no}${settings.mpesaAcc?`, account ${settings.mpesaAcc}`:`, account ${cur.vehicle.reg?cur.vehicle.reg.toUpperCase():cur.ref}`}`:`M-Pesa Till (Buy Goods) ${no}`;
 }
+/* Built-in logo: used on documents until another logo is added in Settings */
+function brandLogo(){const w=(settings.business||'CEO AUTO').trim().split(/\s+/),l=w.length>1?w.pop():'';return `<div class="d-brand"><svg width="54" height="54" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#F2B705"/><path d="M20.5 6.5a5.5 5.5 0 0 0-5.2 7.3L7.6 21.5a2.1 2.1 0 0 0 3 3l7.7-7.7a5.5 5.5 0 0 0 7.2-6.6l-3.3 3.3-2.8-.8-.8-2.8 3.3-3.3a5.5 5.5 0 0 0-1.4-.1z" fill="#1D2731"/></svg><p class="d-biz">${esc(w.join(' '))}${l?` <span>${esc(l)}</span>`:''}</p></div>`;}
 function docHTML(){
   const t=totals(cur),dt=docType(cur,t),v=cur.vehicle,c=cur.customer,ps=payState(cur,t);
   const groups=[['part','Parts'],['labour','Labour'],['other','Other']].map(([k,l])=>[l,cur.lines.filter(x=>x.kind===k&&(x.desc||num(x.price)))]).filter(g=>g[1].length);
   const mp=mpesaText();
   return `<article class="doc" id="doc">
-    <header class="d-head"><div>${settings.logo?`<img class="d-logo" src="${settings.logo}" alt="">`:''}<p class="d-biz">${esc(settings.business||'')}</p>
+    <header class="d-head"><div>${settings.logo?`<img class="d-logo" src="${settings.logo}" alt=""><p class="d-biz">${esc(settings.business||'')}</p>`:brandLogo()}
       ${[settings.phone,settings.email,settings.location,settings.kraPin?'KRA PIN '+settings.kraPin:''].filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join('')}</div>
       <div class="d-meta"><p class="d-title">${DOC_TITLE[dt].toUpperCase()}</p><p><b>No.</b> ${esc(cur.ref)}</p><p><b>Date:</b> ${esc(fmtDate(dt==='receipt'&&cur.pay.date?cur.pay.date:cur.job.date))}</p>
       ${dt==='quote'?'<p>Valid for 14 days</p>':''}</div></header>
@@ -787,7 +790,7 @@ function logoBlock(){return `<div class="logo-row">${settings.logo?`<img class="
 function renderSettings(){
   app.innerHTML=`<h1>Settings</h1>
   <section class="panel"><h2>Business</h2><div class="grid">${sField('Business name','business')}${sField('Phone','phone',{type:'tel'})}${sField('Email','email',{type:'email'})}${sField('Location','location',{ph:'e.g. Ngong Road, Nairobi'})}${sField('Main mechanic','mechanic')}${sField('Job number prefix','prefix',{cls:'upper'})}</div>
-    <p class="lbl" style="margin-top:12px">Logo (shows on invoices)</p><div id="logoBlock">${logoBlock()}</div>
+    <p class="lbl" style="margin-top:12px">Logo (the CEO AUTO logo shows on invoices unless you add another)</p><div id="logoBlock">${logoBlock()}</div>
     <p class="lbl" style="margin-top:12px">Your signature (shows on invoices)</p>${sigPadSettings()}</section>
   <section class="panel"><h2>Money</h2><div class="grid">
     <div class="f"><label for="s_mpesaType">M-Pesa</label><select id="s_mpesaType" data-set="mpesaType">${opts([['pochi','Pochi la Biashara (phone number)'],['till','Till (Buy Goods)'],['paybill','Paybill']],settings.mpesaType)}</select></div>
