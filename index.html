@@ -203,6 +203,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--ink)}
   .doc{border:0;padding:0;font-size:11pt}
   .d-table tr,.d-box,.d-sign{break-inside:avoid}
 }
+.obd{display:grid;grid-template-columns:64px minmax(0,1fr) 210px 40px;gap:6px;align-items:center;margin-top:8px}
+@media(max-width:620px){.obd{grid-template-columns:64px minmax(0,1fr) 40px}.obd select{grid-column:1/3;grid-row:2}.obd .x{grid-column:3;grid-row:1}}
 </style>
 </head>
 <body>
@@ -342,6 +344,7 @@ function newJob(pre){
 function migrate(j){
   j.customer=j.customer||{};j.vehicle=j.vehicle||{};j.job=j.job||{};j.lines=Array.isArray(j.lines)?j.lines:[];
   j.pay=j.pay||{};j.pay.method=j.pay.method||'mpesa';j.next=j.next||{};j.photos=Array.isArray(j.photos)?j.photos:[];
+  j.obd=j.obd||{};j.obd.codes=Array.isArray(j.obd.codes)?j.obd.codes:[];
   j.status=j.status||'booked';j.doc=j.doc||'auto';if(j.vat==null)j.vat=!!settings.vat;
   return j;
 }
@@ -396,6 +399,53 @@ function reminderText(j){
     .replace(/\{when\}/g,whenText(n)).replace(/\{phone\}/g,settings.phone||'').replace(/\s+([.,])/g,'$1').replace(/ {2,}/g,' ').trim();
 }
 
+/* ---------- Visits (mobile service): time, place, calendar and messages ---------- */
+function timeTxt(t){const m=String(t||'').match(/^(\d{1,2}):(\d{2})/);if(!m)return'';const h=+m[1];return `${h%12||12}:${m[2]} ${h<12?'AM':'PM'}`;}
+function mapLink(p){p=String(p||'').trim();if(!p)return'';const u=p.match(/https:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|(?:www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+)\S*/i);return u?u[0]:`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(p)}`;}
+function placeTxt(p){return /^https?:\/\/\S+$/i.test(String(p||'').trim())?'Map pin saved':String(p||'').trim();}
+function calLink(j){
+  if(!j.job.date)return'';const d=j.job.date.replace(/-/g,''),p=new URLSearchParams({action:'TEMPLATE',ctz:'Africa/Nairobi',text:[settings.business||'CEO AUTO',j.vehicle.reg?j.vehicle.reg.toUpperCase():carName(j),j.customer.name].filter(Boolean).join(' · ')});
+  const m=String(j.job.time||'').match(/^(\d{1,2}):(\d{2})/),st=new Date(j.job.date+'T00:00:00');
+  if(m){st.setHours(+m[1],+m[2]);const en=new Date(+st+36e5),f=x=>`${ymd(x)}T${pad(x.getHours())}${pad(x.getMinutes())}00`;p.set('dates',`${f(st)}/${f(en)}`);}
+  else{st.setDate(st.getDate()+1);p.set('dates',`${d}/${ymd(st)}`);}
+  if(j.customer.place)p.set('location',j.customer.place);
+  p.set('details',[carName(j),j.customer.phone,j.job.complaint,j.ref].filter(Boolean).join('\n'));
+  return 'https://calendar.google.com/calendar/render?'+p;
+}
+function visitMsg(j,k){
+  const n=(j.customer.name||'').trim().split(/\s+/)[0],car=[carName(j),j.vehicle.reg?`(${j.vehicle.reg.toUpperCase()})`:''].filter(Boolean).join(' ')||'car',biz=settings.business||'CEO AUTO',place=placeTxt(j.customer.place);
+  if(k==='way')return `Hello ${n||'there'}, this is ${biz}. I am on my way to you for your ${car}.${place&&place!=='Map pin saved'?` Going to: ${place}.`:''} Please have the car keys ready. ${settings.phone||''}`.trim();
+  return `Hello ${n||'there'}, your ${car} is booked with ${biz} for ${fmtDate(j.job.date)}${j.job.time?' at '+timeTxt(j.job.time):''}${place&&place!=='Map pin saved'?', '+place:''}. Please reply to confirm, or tell me if you need another time. ${settings.phone||''}`.trim();
+}
+function visitBtns(j){const ph=waNumber(j.customer.phone),mp=mapLink(j.customer.place),cal=calLink(j);
+  return [ph?`<a class="btn-sm" href="tel:${esc(j.customer.phone)}">Call</a><a class="btn-sm" href="${esc(waLink(j.customer.phone,visitMsg(j,'book')))}" target="_blank" rel="noopener">Confirm booking</a><a class="btn-sm" href="${esc(waLink(j.customer.phone,visitMsg(j,'way')))}" target="_blank" rel="noopener">On my way</a>`:'',
+    mp?`<a class="btn-sm" href="${esc(mp)}" target="_blank" rel="noopener">Directions</a>`:'',cal?`<a class="btn-sm" href="${esc(cal)}" target="_blank" rel="noopener">Add to Google Calendar</a>`:''].join('');}
+function visitCard(j,day){return `<div class="card due"><div class="due-body"><div class="due-top"><b>${esc([day?fmtDate(j.job.date):'',timeTxt(j.job.time)||'No time set'].filter(Boolean).join(', '))}</b>${plateHTML(j.vehicle.reg)}<span>${esc(carName(j)||'Vehicle')}</span></div>
+  <div class="c-meta" style="white-space:normal">${esc([j.customer.name,placeTxt(j.customer.place)||'No location saved',workSummary(j)].filter(Boolean).join(' · '))}</div>
+  <div class="btns">${visitBtns(j)}<a class="btn-sm" href="#/j/${j.id}">Open job</a></div></div></div>`;}
+function visitsHTML(list){
+  const t=isoDate(new Date()),e=new Date();e.setDate(e.getDate()+7);const end=isoDate(e);
+  const v=list.filter(j=>['booked','progress'].includes(j.status)&&j.job.date>=t&&j.job.date<=end).sort((a,b)=>(a.job.date+(a.job.time||'99')).localeCompare(b.job.date+(b.job.time||'99')));
+  const a=v.filter(j=>j.job.date===t),b=v.filter(j=>j.job.date>t);
+  return `<h2>Today's visits</h2>${a.length?`<div class="list">${a.map(j=>visitCard(j)).join('')}</div>`:'<p class="hint" style="margin-top:0">No visits booked for today.</p>'}${b.length?`<h2>Next 7 days</h2><div class="list">${b.map(j=>visitCard(j,1)).join('')}</div>`:''}`;
+}
+
+/* ---------- OBD scan ---------- */
+const OBD={P0011:'Intake camshaft timing over-advanced (bank 1)',P0101:'Mass air flow sensor range or performance',P0102:'Mass air flow sensor signal low',P0113:'Intake air temperature sensor signal high',P0117:'Coolant temperature sensor signal low',P0118:'Coolant temperature sensor signal high',P0121:'Throttle position sensor range or performance',P0128:'Coolant thermostat: engine below normal temperature',P0130:'Oxygen sensor circuit (bank 1, sensor 1)',P0131:'Oxygen sensor voltage low (bank 1, sensor 1)',P0133:'Oxygen sensor slow response (bank 1, sensor 1)',P0135:'Oxygen sensor heater circuit (bank 1, sensor 1)',P0141:'Oxygen sensor heater circuit (bank 1, sensor 2)',P0171:'Fuel mixture too lean (bank 1)',P0172:'Fuel mixture too rich (bank 1)',P0174:'Fuel mixture too lean (bank 2)',P0175:'Fuel mixture too rich (bank 2)',P0201:'Injector circuit, cylinder 1',P0202:'Injector circuit, cylinder 2',P0203:'Injector circuit, cylinder 3',P0204:'Injector circuit, cylinder 4',P0300:'Random or multiple cylinder misfire',P0301:'Misfire, cylinder 1',P0302:'Misfire, cylinder 2',P0303:'Misfire, cylinder 3',P0304:'Misfire, cylinder 4',P0305:'Misfire, cylinder 5',P0306:'Misfire, cylinder 6',P0325:'Knock sensor circuit (bank 1)',P0335:'Crankshaft position sensor circuit',P0340:'Camshaft position sensor circuit',P0401:'EGR flow too low',P0420:'Catalytic converter efficiency below limit (bank 1)',P0430:'Catalytic converter efficiency below limit (bank 2)',P0442:'EVAP system small leak',P0455:'EVAP system large leak',P0500:'Vehicle speed sensor',P0505:'Idle control system',P0506:'Idle speed lower than expected',P0507:'Idle speed higher than expected',P0562:'System voltage low',P0563:'System voltage high',P0700:'Transmission control system fault: scan the gearbox module',P0705:'Gear position (range) sensor circuit',P0715:'Transmission input speed sensor circuit',P0720:'Transmission output speed sensor circuit',P0740:'Torque converter clutch circuit',P0750:'Shift solenoid A',U0100:'Lost communication with the engine computer (ECM/PCM)',U0101:'Lost communication with the transmission computer (TCM)',U0121:'Lost communication with the ABS module'};
+const OBD_STATE=[['found','Not retested yet'],['cleared','Cleared, did not return'],['still','Still there after retest']];
+function obdDesc(c){return OBD[c]||(/^[PBCU][13]/.test(c)?'Maker-specific code: check for this make':'');}
+function obdRows(){const o=cur.obd;return o.codes.length?o.codes.map(c=>`<div class="obd" data-obd="${esc(c.id)}"><b>${esc(c.code)}</b><input type="text" data-ok="desc" value="${esc(c.desc||'')}" placeholder="What it means" aria-label="Meaning of ${esc(c.code)}"><select data-ok="state" aria-label="Result for ${esc(c.code)}">${opts(OBD_STATE,c.state||'found')}</select><button type="button" class="x" data-del-obd="${esc(c.id)}" aria-label="Remove ${esc(c.code)}">×</button></div>`).join(''):'';}
+function obdPanel(){return `<section class="panel" id="obdPanel"><h2>OBD scan</h2>
+    <label for="obdIn">Fault codes from the scanner</label><div style="display:flex;gap:6px"><input id="obdIn" class="upper" type="text" placeholder="e.g. P0301 P0420" autocomplete="off"><button type="button" class="btn-sm" data-obd-add>Add codes</button></div>
+    <div id="obdRows">${obdRows()}</div>
+    <label class="check" style="margin-top:10px"><input type="checkbox" data-obd-clean${cur.obd.clean?' checked':''}> Scanned, no fault codes found</label>
+    <div style="margin-top:12px">${area('Scan notes (shows on the invoice)','obd.note','e.g. Battery 12.6 V, charging 14.2 V. Road tested and rescanned.',2)}</div>
+    <p class="hint">Check each meaning against your scanner, then set the result after you repair and rescan. The scan report prints on the quote, invoice and receipt.</p></section>`;}
+function obdDoc(){const o=cur.obd;if(!o.codes.length&&!o.clean&&!String(o.note||'').trim())return'';const L={found:'Found',cleared:'Cleared, did not return',still:'Still present'};
+  return `<div class="d-box"><h4>OBD scan report</h4>${o.codes.length?`<table class="d-table"><thead><tr><th>Code</th><th>Meaning</th><th>Result</th></tr></thead><tbody>${o.codes.map(c=>`<tr><td><b>${esc(c.code)}</b></td><td>${esc(c.desc||'')}</td><td>${L[c.state]||L.found}</td></tr>`).join('')}</tbody></table>`:o.clean?'<p>No fault codes found.</p>':''}${o.note?`<p class="d-pre">${esc(o.note)}</p>`:''}</div>`;}
+function addObd(){const i=$('#obdIn'),f=[...new Set((i.value.toUpperCase().match(/\b[PBCU][0-3][0-9A-F]{3}\b/g)||[]))];if(!f.length){toast('Type codes like P0301. Each has a letter and 4 characters.');return;}
+  const nw=f.filter(c=>!cur.obd.codes.some(x=>x.code===c));nw.forEach(c=>cur.obd.codes.push({id:uid('c'),code:c,desc:obdDesc(c),state:'found'}));if(nw.length)cur.obd.clean=false;i.value='';touch();$('#obdRows').innerHTML=obdRows();const k=$('[data-obd-clean]');if(k)k.checked=!!cur.obd.clean;if(!nw.length)toast('Those codes are already listed.');}
+
 /* ---------- Home ---------- */
 function plateHTML(r){return r?`<span class="plate">${esc(String(r).toUpperCase())}</span>`:'<span class="plate none">No plate</span>';}
 function jobCard(j){
@@ -425,11 +475,12 @@ async function renderHome(){
   app.innerHTML=`<div class="home-head"><h1>Jobs</h1><button type="button" class="btn" data-act="new">New job</button></div>
     ${DB.mem?'<p class="banner">This browser is blocking storage, so jobs will be lost when you close the page. Download a backup before you leave.</p>':''}
     <div class="stats"><div class="stat"><b>${money(paidMonth)}</b><span>Paid this month</span></div><div class="stat"><b>${money(owed)}</b><span>Unpaid balances</span></div><div class="stat"><b>${month.length}</b><span>Jobs this month</span></div></div>
+    ${visitsHTML(all)}
     ${due.length?`<h2>Due for service</h2><div class="list">${due.map(dueCard).join('')}</div>`:''}
-    ${all.length?`<input type="search" id="search" placeholder="Search plate, customer, car or work" aria-label="Search jobs" style="margin-bottom:12px">
+    ${all.length?`<h2>All jobs</h2><input type="search" id="search" placeholder="Search plate, customer, car or work" aria-label="Search jobs" style="margin-bottom:12px">
       <div class="list" id="jobList">${all.map(jobCard).join('')}</div>`
     :`<div class="empty-state"><h2>No jobs yet</h2><p>Tap <b>New job</b> when a car comes in. Everything saves on this phone as you go.</p></div>`}
-    <div class="panel no-print"><h2>Backup</h2><p class="hint" style="margin-top:0">Jobs are saved in this browser on this phone only. Download a backup often, and restore it if you change phones.</p>
+    <div class="panel no-print"><h2>Backup</h2><p class="hint" style="margin-top:0">${syncOn()?`Jobs sync to your Google Sheet. <span id="syncText">${esc(syncStatusText())}</span> Job photos and customer signatures stay on this phone only, so still download a backup often.`:'Jobs are saved in this browser on this phone only. Download a backup often, and restore it if you change phones.'}</p>
     <div class="btns"><button type="button" class="btn-sm" data-act="backup">Download backup</button><button type="button" class="btn-sm" data-act="restore">Restore backup</button><button type="button" class="btn-sm" data-act="csv">Export list for Excel</button></div></div>`;
 }
 function matches(j,q){return [j.vehicle.reg,normReg(j.vehicle.reg),carName(j),j.customer.name,j.customer.phone,j.ref,workSummary(j)].join(' ').toLowerCase().includes(q);}
@@ -501,8 +552,10 @@ function viewDetails(){
       ${field('Year','vehicle.year',{type:'number',im:'numeric'})}${sel('Fuel','vehicle.fuel',FUELS)}
       ${field('Engine size (cc)','vehicle.cc',{type:'number',im:'numeric'})}${field('Chassis / VIN','vehicle.vin',{cls:'upper'})}</div></section>
     <section class="panel"><h2>Job</h2><div class="grid">
-      ${field('Date in','job.date',{type:'date'})}${field('Mechanic','job.mechanic')}
+      ${field('Visit date','job.date',{type:'date'})}${field('Visit time','job.time',{type:'time'})}
+      ${field('Location (estate, road or Google Maps link)','customer.place',{ph:'e.g. Kilimani, Argwings Kodhek Rd'})}${field('Mechanic','job.mechanic')}
       ${sel('Status','status',STATUS)}${field('Promised for (optional)','job.promised',{type:'date'})}</div>
+      <div class="btns" id="visitBtns" style="margin-top:12px">${visitBtns(cur)}</div>
       <div style="margin-top:12px">${area('What the customer says','job.complaint','e.g. Squeal when braking, service due, check engine light on',3)}</div>
       <p class="hint" id="inspHint"></p></section>
     <div class="next"><a class="btn" href="#/j/${cur.id}/work">Next: work and parts</a></div>`;
@@ -547,6 +600,7 @@ function viewWork(){
     <div class="totals" id="totals">${totalsHTML()}</div>
     ${settings.vat?`<label class="check" style="justify-content:flex-end"><input type="checkbox" data-vat${cur.vat?' checked':''}> Add VAT 16%</label>`:''}
     </section>
+    ${obdPanel()}
     <section class="panel"><h2>Notes</h2>
     ${area('Work done (shows on the invoice)','job.work','e.g. Replaced front pads, skimmed discs, flushed brake fluid. Road tested.',3)}
     <div style="margin-top:12px">${area('Advice for the customer','job.advice','e.g. Rear tyres at 3 mm: replace within 2 months.',2)}</div>
@@ -582,6 +636,7 @@ function docHTML(){
       ${dt!=='quote'&&t.paid?`<div><span>Paid${cur.pay.method?' ('+esc(METHODS.find(m=>m[0]===cur.pay.method)[1])+(cur.pay.code?' '+esc(cur.pay.code.toUpperCase()):'')+')':''}</span><span>${money(t.paid)}</span></div>`:''}
       ${dt!=='quote'&&t.balance&&t.paid?`<div class="due-amt"><span>Balance due</span><span>${money(t.balance)}</span></div>`:''}
       ${dt!=='quote'&&ps==='paid'?'<div style="justify-content:flex-end"><span class="d-paid">PAID</span></div>':''}</div>
+    ${obdDoc()}
     ${cur.job.work?`<div class="d-box"><h4>Work done</h4><p class="d-pre">${esc(cur.job.work)}</p></div>`:''}
     ${cur.job.advice?`<div class="d-box"><h4>Advice</h4><p class="d-pre">${esc(cur.job.advice)}</p></div>`:''}
     ${cur.next.date||num(cur.next.km)?`<div class="d-box" style="border-color:var(--hi);background:#FFFBEA"><h4>Next service</h4><p style="margin:0">${esc((cur.next.work||'Service')+' due '+whenText(cur.next))}, whichever comes first.</p></div>`:''}
@@ -621,6 +676,7 @@ function summaryText(){
   L.push(`*Total: ${money(t.total)}*`);
   if(dt!=='quote'){if(t.paid)L.push(`Paid: ${money(t.paid)}`);if(t.balance&&t.paid)L.push(`Balance: ${money(t.balance)}`);}
   const mp=mpesaText();if(t.balance&&mp&&dt!=='receipt')L.push(`Pay via ${mp}`);
+  if(cur.obd.codes.length)L.push('','OBD scan:',...cur.obd.codes.map(c=>`• ${c.code}${c.desc?' '+c.desc:''}: ${c.state==='cleared'?'cleared':c.state==='still'?'still present':'found'}`));else if(cur.obd.clean)L.push('','OBD scan: no fault codes found');
   if(cur.job.advice)L.push('',`Advice: ${cur.job.advice}`);
   if(cur.next.date||num(cur.next.km))L.push('',`Next service: ${(cur.next.work||'service')} ${whenText(cur.next)}`);
   L.push('',`${settings.business||''} · ${settings.phone||''}`);
@@ -730,7 +786,7 @@ async function exportCSV(){
 
 /* ---------- Actions ---------- */
 async function startJob(pre){await saveNow();cur=newJob(pre);pending=true;await saveNow();location.hash=`#/j/${cur.id}/details`;}
-function preFrom(j){return {customer:{name:j.customer.name||'',phone:j.customer.phone||'',email:j.customer.email||'',pin:j.customer.pin||''},vehicle:{...j.vehicle}};}
+function preFrom(j){return {customer:{name:j.customer.name||'',phone:j.customer.phone||'',email:j.customer.email||'',pin:j.customer.pin||'',place:j.customer.place||''},vehicle:{...j.vehicle}};}
 function addLine(kind,desc='',qty=1){
   const p=prices[priceKey(desc)];
   const l={id:uid('l'),kind,desc,qty,price:p?p.p:(kind==='labour'&&!desc&&settings.labourRate?settings.labourRate:'')};
@@ -779,6 +835,8 @@ document.addEventListener('click',async e=>{
     cur.pkgs.push(p.id);p.lines.forEach(([k,desc,q])=>{if(!cur.lines.some(l=>priceKey(l.desc)===priceKey(desc)))addLine(k,desc,q);});
     if(p.km&&!cur.next.date){const t=cur.job.date||isoDate(new Date());cur.next.date=addMonths(t,p.months);if(num(cur.vehicle.mileage))cur.next.km=num(cur.vehicle.mileage)+p.km;cur.next.work=p.id==='diesel'?'Diesel service':'Minor service';}
     touch();renderJob();return;}
+  if(d.obdAdd!==undefined){addObd();return;}
+  if(d.delObd){cur.obd.codes=cur.obd.codes.filter(c=>c.id!==d.delObd);touch();$('#obdRows').innerHTML=obdRows();return;}
   if(d.addLine){const l=addLine(d.addLine);touch();$('#lines').insertAdjacentHTML('beforeend',lineRow(l));const inp=$(`[data-line="${l.id}"] .d`);if(inp)inp.focus();return;}
   if(d.delLine){cur.lines=cur.lines.filter(l=>l.id!==d.delLine);touch();const r=$(`[data-line="${d.delLine}"]`);if(r)r.remove();refreshTotals();return;}
   if(d.nextFill!==undefined){const s=nextSuggest();cur.next.date=addMonths(isoDate(new Date()),s.mo);if(num(cur.vehicle.mileage))cur.next.km=num(cur.vehicle.mileage)+s.km;cur.next.work=cur.next.work||s.work;cur.next.done=false;touch();renderJob();return;}
@@ -809,10 +867,12 @@ app.addEventListener('input',e=>{
     touch();
     if(p==='vehicle.reg'||p==='vehicle.make'||p==='vehicle.model'||p==='vehicle.year'){const h=$('.job-head');if(h)h.outerHTML=jobHead();setSave('Saving…');}
     if(p==='vehicle.reg'){const w=$('#prevWrap');if(w)w.innerHTML=prevBox();}
+    if(step==='details'){const vb=$('#visitBtns');if(vb)vb.innerHTML=visitBtns(cur);}
     if(p==='discount')refreshTotals();
     if(step==='invoice')refreshDoc();
     return;
   }
+  const or=t.closest('[data-obd]');if(or&&t.dataset.ok){const c=cur.obd.codes.find(x=>x.id===or.dataset.obd);if(c){c[t.dataset.ok]=t.value;touch();}return;}
   const row=t.closest('[data-line]');
   if(row&&t.dataset.lk){
     const l=cur.lines.find(x=>x.id===row.dataset.line);if(!l)return;const k=t.dataset.lk;l[k]=t.value;
@@ -827,12 +887,14 @@ app.addEventListener('change',async e=>{
   if(t.dataset.lk==='price'||t.dataset.lk==='desc'){const row=t.closest('[data-line]');const l=cur&&cur.lines.find(x=>x.id===row.dataset.line);
     if(l&&String(l.desc||'').trim()&&num(l.price)){prices[priceKey(l.desc)]={d:l.desc.trim(),p:num(l.price),k:l.kind};savePrices();refreshDescs();}return;}
   if(t.dataset.path==='status'||t.dataset.path==='doc'||t.dataset.path==='pay.method'){if(step==='invoice')refreshDoc();return;}
+  if(t.hasAttribute('data-obd-clean')){if(t.checked&&cur.obd.codes.length){t.checked=false;toast('Remove the listed codes first.');return;}cur.obd.clean=t.checked;touch();return;}
   if(t.hasAttribute('data-vat')){cur.vat=t.checked;touch();refreshTotals();return;}
   if(t.hasAttribute('data-set-vat')){settings.vat=t.checked;saveSettings();return;}
   if(t.hasAttribute('data-photos')){const files=[...t.files];if(!files.length)return;const blk=$('#photos');blk.classList.add('busy');let bad=0;
     for(const f of files){try{cur.photos.push(await compress(f));}catch(err){bad++;}}if(bad)toast(`${bad} photo${bad===1?'':'s'} could not be read.`);touch();$('#photos').outerHTML=photosHTML();return;}
   if(t.hasAttribute('data-logo')){const f=t.files[0];if(!f)return;try{const url=await compress(f,480,0.9,'image/png');const prev=settings.logo;settings.logo=url;if(!saveSettings())settings.logo=prev;}catch(err){toast('That image could not be read. Use JPG or PNG.');}$('#logoBlock').innerHTML=logoBlock();return;}
 });
+app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='obdIn'){e.preventDefault();addObd();}});
 $('#restoreFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)restore(f);});
 let deferredInstall=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;const b=$('#installBox');if(b)b.innerHTML='<button type="button" class="btn" data-install>Install the app</button>';});
