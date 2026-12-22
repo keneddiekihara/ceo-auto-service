@@ -1,4 +1,4 @@
-const VERSION='ceo-service-v1';
+const VERSION='ceo-service-v3';
 const CORE=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 const PDF_LIB='https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js';
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(CORE).then(()=>c.add(PDF_LIB).catch(()=>{}))).then(()=>self.skipWaiting()));});
